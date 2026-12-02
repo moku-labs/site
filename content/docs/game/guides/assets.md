@@ -87,6 +87,7 @@ export const boardAssets = defineBundles({
 | `mipmaps` | off | `true` or globs: upload those textures with their full mip chain. Such a texture stays loose in a pack. |
 | `drawn` | off | Globs to the largest size a picture is drawn at, so the pack makes it smaller. See [Drawn size](#drawn-size). |
 | `astc` | off | `true` or globs: pictures that also ship as ASTC 4×4. See [ASTC](#astc). |
+| `astcAtlas` | off | `true`, or `{ except: globs }`: the bundle's `main` atlas pages also ship as ASTC 4×4. See [ASTC](#astc). |
 
 A scene names the bundle it needs, `bundle: "board"`, and more from the committed state with
 `bundles: ({ session }) => [session.episode]`. Every way into the scene waits for them.
@@ -232,8 +233,27 @@ device that draws ASTC under WebGPU loads the KTX2, every other one the WebP. Th
 picture leaves its atlas page. A picture with two sizes cannot be marked, and a nine-slice cannot have
 two sizes: both fail the scan.
 
+`astcAtlas` does the same for a bundle's `main` atlas pages, and the pictures stay in their atlas. The
+pictures in `except` go to pages of their own, never compressed, as do fx pages, fonts and loose pictures.
+`<bundle>@large` follows its bundle. With `--no-astc` the bundle packs as if the option were absent. The
+pack compares every frame with its WebP and warns about the worse ones; it never stops.
+
+```ts file="features/album/assets.ts" check
+import { defineBundles } from "@moku-labs/game";
+
+export const bundles = defineBundles({
+  visitors: { tier: "lazy", astcAtlas: true },
+  album: { tier: "scene", astcAtlas: { except: ["kit/star-*.png"] } }
+});
+```
+
+`moku-game astc` shows which pages are worth it: a row per main page of the game and, for a page that
+does not pass, the `except` that makes it pass. It writes no pack. `--astc-edge <n>` sets the limit on how
+much worse an edge may be. `--astc-try <page ids|passing>` on `pack` and on debug builds compresses pages
+for a trial without touching the game; a release or store build refuses it.
+
 A game without `config.ts` runs the scanner through its own bin, `moku-game-assets`, with the same
-flags: `--root`, `--keys`, `--manifest`, `--layer`, `--check`, `--pack <dir>`, `--density <n>`, `--no-astc`.
+flags: `--root`, `--keys`, `--manifest`, `--layer`, `--check`, `--pack <dir>`, `--density <n>`, `--no-astc`, `--astc-try`, `--astc-edge <n>`, `--astc-report`.
 
 :::gotchas
 - **Do not list `<bundle>@large` in a node's own bundles.** The node would wait for it before it is entered. Name it in the scene's `bundles`, or start `app.assets.load` without awaiting it.

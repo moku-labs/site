@@ -272,13 +272,14 @@ data. `Touchable` reaches the tap listeners and answers nothing. `Held`, `Hovere
 ## Assets and scenes
 
 ```ts no-check="a simplified signature; the exports are checked against the package"
-function defineBundles<Key extends string>(map: Partial<Record<Key, { tier: Tier; files?: readonly string[]; release?: "budget" | "leave"; mipmaps?: true | readonly string[]; drawn?: Record<string, number | { perUnit: number } | readonly [small: number, large: number]>; astc?: true | readonly string[] }>>): BundleMap<Key>;
+function defineBundles<Key extends string>(map: Partial<Record<Key, { tier: Tier; files?: readonly string[]; release?: "budget" | "leave"; mipmaps?: true | readonly string[]; drawn?: Record<string, number | { perUnit: number } | readonly [small: number, large: number]>; astc?: true | readonly string[]; astcAtlas?: true | { except: readonly string[] } }>>): BundleMap<Key>;
 function load(bundle: string | readonly string[]): Descriptor<LoadResult | undefined>;
 function ready(bundle: string | readonly string[]): Descriptor<boolean | undefined>;
 function defineScene(id: string, scene: { bundle: string; bundles?: (state) => string[]; layers: LayerMap; projections: readonly Projection[]; music?: string; leave?: SceneLeave | ((sw: { from: string; to: string }) => SceneLeave | undefined); enter?: SceneEnter }): SceneDefinition;
 ```
 
-`defineBundles` describes the bundles of a feature. `load` and `ready` are effects a node awaits.
+`defineBundles` describes the bundles of a feature; `astcAtlas` also ships its atlas pages as ASTC, and
+`moku-game astc` shows which pages are worth it ([ASTC](/docs/game/guides/assets/#astc)). `load` and `ready` are effects a node awaits.
 `defineScene` declares a scene. See [assets](/docs/game/plugins/assets/) and
 [scenes](/docs/game/plugins/scenes/).
 

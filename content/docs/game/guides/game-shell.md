@@ -198,6 +198,7 @@ $ bunx moku-game help
 | `native doctor`, `native clean` | Checks or removes the native project. |
 | `keys [--check]` | Writes `generated/assets.ts`, the strings and `generated/manifest.json`. |
 | `pack [--no-cache] [--no-astc]` | Packs the assets into `dist/assets`. `--no-astc` writes WebP only. |
+| `astc [--astc-edge <n>]` | Prints every main atlas page as ASTC: its size, its worse frames and the `except` that makes it pass. Writes no pack. |
 | `sizes [--json]` | Prints the `drawn` sizes of the pictures from the visual baselines. |
 | `visual [--update] [--only <name>] [--packed]` | Runs `tests/visual/index.ts`: headless, pixels on a Mac. |
 
