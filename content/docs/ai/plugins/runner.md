@@ -42,10 +42,12 @@ Mounted at `app.runner`, reachable with `ctx.require(runnerPlugin)`.
 | `RunOptions` field | Type | Description |
 |---|---|---|
 | `files` | `string` | Glob of build files. Default: `buildfile.defaultGlob`. |
+| `builds` | `CompiledBuild[]` | Builds from memory. `files` is not read and no build file is loaded. |
 | `maxCostUsd` | `number` | The budget ceiling. |
 | `dryRun` | `boolean` | Plans only. No journal writes. Returns `runId: "dry-run"` and the plan's total in `totals.estimatedRemainingUsd`. |
 
-`RunResult` is `{ runId, status, totals }`. `totals` is `{ total, queued, dispatching, done, failed, flagged, spendUsd, estimatedRemainingUsd }`.
+`RunResult` is `{ runId, status, totals, error? }`. `error` is set only when `status` is `"failed"`:
+the message of what failed the run, such as a missing price. `totals` is `{ total, queued, dispatching, done, failed, flagged, spendUsd, estimatedRemainingUsd }`.
 
 `run` and `resume` throw when `maxActiveRuns` runs are active. `resume` also throws for a run this
 process drives, for an unknown id, and when nothing is resumable. `resume()` with no id skips
@@ -71,6 +73,33 @@ for await (const event of app.runner.events()) {
 
 const result = await running;
 if (result.status === "paused") console.log("Run again to continue:", result.runId);
+await app.stop();
+```
+
+### Builds from memory
+
+`builds` runs compiled builds with no file on disk. The journal records the run's glob as
+`"(inline)"`. `resume()` skips such a run, and `resume({ runId })` of one throws. Start the same
+builds again: done items are reused at cost 0 and a live provider job is adopted.
+
+```ts file="inline.ts" check
+import { app } from "./app";
+
+await app.start();
+
+const text = `version: 1
+name: promo
+items:
+  - id: hello
+    task: voiceover
+    provider: elevenlabs
+    input: { text: "Hello!", voice: "21m00Tcm4TlvDq8ikWAM" }
+`;
+const build = await app.buildfile.compile({ text, lang: "yaml" });
+
+const result = await app.runner.run({ builds: [build], maxCostUsd: 1 });
+if (result.status === "failed") console.error(result.error);
+
 await app.stop();
 ```
 
@@ -100,9 +129,17 @@ already closed when nothing is active, so open the stream in `onStart` to see a 
 The default `outDir` is `out`. The label is the item `id`, else `<NN>-<task>`. The extension comes
 from the stored mime type.
 
-- A multi-output item writes `<label>.<ext>`, `<label>-2.<ext>` and so on. The item's cost is on the first file.
+- A multi-output item writes the first output as `<label>.<ext>`. The item's cost is on that file.
+- A later output with a `name` is `<label folder>/<name>.<ext>`: `voices/ep02-quarrel` with the name `sign-alice` gives `voices/sign-alice.mp3`. One without a name is `<label>-2.<ext>`, `<label>-3.<ext>` and so on.
+- An item is skipped when an output name is empty, holds `/` or `\`, is `.` or `..`, or when two of its files share a path.
 - A label with `..` or an absolute path is skipped and listed in `skipped`.
 - One export never overwrites its own file. With `flat`, the same label in two builds keeps the first.
+
+### Several outputs of one item
+
+A handler returns several files in `outputs: { bytes, mimeType, name? }[]`, for any task. An image
+group may use `images: { image, mimeType }[]`. When both are set, `outputs` wins. Every output is
+stored and journaled, `item:done` carries `contentHashes`, and reuse needs all of them in the store.
 
 ## Several runs at once
 

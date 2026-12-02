@@ -46,7 +46,7 @@ Mounted at `ctx.log` on every regular plugin, at `app.log`, and in the app callb
 | `debug` | `(event: string, data?: unknown) => void` | Records a `debug` entry. |
 | `warn` | `(event: string, data?: unknown) => void` | Records a `warn` entry. |
 | `error` | `(event: string, data?: unknown, error?: Error) => void` | Records an `error` entry. An `error` argument is merged into `data` as `error: { message, stack }`. |
-| `trace` | `() => readonly LogEntry[]` | A frozen copy of the entries so far. |
+| `trace` | `() => readonly LogEntry[]` | A frozen copy of the entries the trace holds, oldest first. |
 | `expect` | `() => ExpectChain` | Assertions over the live trace. |
 | `addSink` | `(sink: LogSink) => void` | Adds an output target. |
 | `clearSinks` | `() => void` | Removes every sink. The trace stays. |
@@ -134,7 +134,7 @@ console.log(errors.length); // 1
 ```
 
 :::gotchas
-- **The trace grows forever.** Nothing trims it. A long-running process should call `reset()` from time to time.
+- **The trace keeps the newest entries.** It holds at most 2000: at that length the oldest are dropped, down to the newest 1000. A test that logs more sees only those.
 - **A sink that throws reaches the caller.** The sink loop has no guard, so `ctx.log.info(...)` throws and later sinks are skipped. The entry is already in the trace.
 - **`error()` keeps only object data with an `Error`.** With a third argument, `data` that is not a plain object is dropped.
 - **Data is not copied.** The entry holds your reference, so a later change to that object shows up in the trace.

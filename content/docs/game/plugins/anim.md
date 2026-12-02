@@ -13,10 +13,10 @@ frozen data built from typed slots, played by a node as an effect.
 
 | Set | Tier | Builds on | Emits |
 |---|---|---|---|
-| screen, in `screen` | Complex | `flow`, `world`, `renderer` | `anim:mark`, `anim:finished` |
+| screen, in `screen` | Complex | `flow`, `world`, `renderer` | `anim:started`, `anim:mark`, `anim:finished`, `anim:cancelled` |
 
 **A timeline.** `defineAnimation(id, { slots, build })`. `slots` names the targets with
-`type<Anim.Target>()`; a target is `{ projection, key }` or an entity. `build(slots, { at })`
+`type<Anim.Target>()`; a target is `{ projection, key }` or an entity. `build(slots, { at, reducedMotion })`
 returns the step tree. A node plays it with `await fx(play(animation, slots))`; in fast mode it
 finishes at once. A timeline runs in game time, so `time.setScale` and a pause apply to it.
 
@@ -27,14 +27,22 @@ finishes at once. A timeline runs in game time, so `time.setScale` and a pause a
 | `tween(target, Component, to, { ms, ease?, delayMs?, additive?, space?, reduced?, segments?, repeat? })` | Moves numeric fields. `cubicBezier(x1, y1, x2, y2)` makes an `ease`. |
 | `set(target, Component, patch)`, `wait(ms)`, `mark(name)` | Writes at once; waits; marks a point. |
 | `frames(target, { keys, fps, loop? })` | Walks a sprite through its textures. |
-| `sfx(key, { bus? })`, `haptic(kind)` | Descriptors [audio](/docs/game/plugins/audio/) and [platform](/docs/game/plugins/platform/) handle. |
+| `sfx(key, { bus?, id?, fadeMs?, loop? })`, `stopSfx(id)`, `haptic(kind)` | Descriptors [audio](/docs/game/plugins/audio/) and [platform](/docs/game/plugins/platform/) handle. |
 | `use(animation, slots, tools?)` | Plays another animation inside this one. |
 | `spawn(id, components, options?)`, `spawned(id)` | A temporary entity the timeline despawns when it ends, and a target for it. |
 | `external(player, clip)` | Throws until Spine arrives. |
 
-**Motions.** `defineMotion({ states, transition?, on: { enter?, exit?, change? }, when? })` builds
+**Motions.** `defineMotion({ id?, states?, keyframes?, transition?, loop?, on: { enter?, exit?, change? }, when? })` builds
 the hooks of a projection or the `motion` prop of a ui tag. `when: "change"` plays enter and exit
-only for a commit.
+only for a commit. An `id` names the motion for inspection: its running tracks are labelled
+`<id>.enter`, `<id>.exit`, `<id>.loop` or `<id>.change` in `game.explain` (`motionIds`) and
+`world.projection.motionIdsOf(entity)`, and `app.ui.tree()` shows the id on the element.
+
+**One axis.** `Transform` takes `scaleX` and `scaleY` on top of `scale`. A tween, a segment, a
+keyframe and a style take them like `scale`; a missing factor counts as 1.
+
+**Colours.** A tween of `tint`, `fill` or `stroke` of `Sprite`, `NineSlice` and `Shape` mixes the
+colour per channel.
 
 **Components.** `Frames({ keys, fps, loop, playing })` walks a sprite through its textures for the
 entity's whole life: a spinning coin. `Animation` is the engine's own component. A system cannot
@@ -43,6 +51,7 @@ entity's whole life: a spinning coin. `Animation` is the engine's own component.
 
 **Reduced motion.** While it is on, every track takes 0 ms and every loop stands on its first
 key; marks and sounds still fire. `reduced: "keep"` on a step plays it as written.
+`build` may also pick a variant of its own by `reducedMotion`, read once when the play starts.
 
 ## Config
 
@@ -61,6 +70,7 @@ Mounted at `app.anim`, reachable with `ctx.require(animPlugin)`.
 |---|---|---|
 | `play` | `(animation, slots) => PlayHandle` | Builds the step tree and starts it from the next frame. A node uses the `play` effect instead. |
 | `finishAll` | `() => void` | Ends every track and timeline now: targets written, marks jumped, spawned entities despawned. |
+| `timelines` | `() => { running, ended }` | The running timelines with their number, animation, slots, entities and marks, and the last 16 ended ones with the `reason`. |
 | `active` | `() => number` | Tracks in the table, delays and loops included. |
 | `reducedMotion`, `setReducedMotion` | `() => boolean`, `(on: boolean) => void` | Read and switch reduced motion. |
 | `onMark` | `(fn) => () => void` | Called for every mark a timeline reaches, next to `anim:mark`. |
@@ -72,8 +82,10 @@ Mounted at `app.anim`, reachable with `ctx.require(animPlugin)`.
 
 | Event | Payload | When |
 |---|---|---|
+| `anim:started` | `{ animation: string; timeline: number }` | A timeline started. |
 | `anim:mark` | `{ animation: string; mark: string }` | A `mark` step was reached, or jumped by a finish. |
-| `anim:finished` | `{ animation: string }` | A timeline ended or was finished. Never on a cancel. |
+| `anim:finished` | `{ animation: string; timeline: number; reason: "ended" \| "finished" }` | A timeline ran through (`"ended"`) or was finished early (`"finished"`). Never on a cancel. |
+| `anim:cancelled` | `{ animation: string; timeline: number }` | A timeline was cancelled with `handle.cancel()`. |
 
 ### Listens to
 

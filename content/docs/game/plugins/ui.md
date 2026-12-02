@@ -22,14 +22,27 @@ Screens are `.tsx` files.
 `icon`, `text`, `button`, `scroll`, `input` (a text field) and `anchor`. A `button` names an
 `intent` for the gate or writes `local` state of its nearest component, never both. Every tag takes
 `key`, `style`, `state`, `motion` and `components`: extra component values for the element's
-entity, such as a filter.
+entity, such as a filter. `image` and `icon` take `detail` (`"small"` or `"large"`) for a picture with
+[two sizes](/docs/game/guides/assets/).
+
+**Scroll.** `axis`, `snap` and the windowed form aside, the program moves a `scroll` with its props:
+
+| Prop | What |
+|---|---|
+| `offset` | Where it stands on its first frame. A new value glides there. |
+| `glideMs` | How long every glide to `offset` lasts. `0` stands there at once. |
+| `aim` | A string or number. A new one glides to `offset` again, also when its value is the same. |
+| `jump` | `true`: a new `offset` or `aim` stands at once, in the render that moved the content. |
+| `locked` | `true`: the finger neither moves nor stops it. Buttons inside keep their taps. |
 
 **Components.** `defineComponent(name, { local?, outcomes?, view(props, local) })`. A component
 with `outcomes` is a popup: `await fx(popup(Component, props))` opens the gate for its outcomes and
-resolves with `{ intent, payload }` of the pressed button.
+resolves with `{ intent, payload }` of the pressed button. A popup its node did not wait for closes
+when the node returns; `fx.cancel` closes one earlier.
 
 **Styles.** `defineStyle` is plain data: flow (`direction`, `gap`, `justify`, `align`), box
-(`padding`, `width`, `height`, `aspect`, `overflow`), position, and visual fields. Lengths are
+(`padding`, `width`, `height`, `aspect`, `overflow`), position, and visual fields, `scale`, `scaleX` and
+`scaleY` among them. Lengths are
 reference units or `"safeArea.top"` and its siblings. Variants: `is` for state (`hover`,
 `pressed`, `disabled`, `active`, `selected`, `covered`) and `when` for the screen (`portrait`,
 `landscape`, `tall`, `wide`). `defineTokens` names shared values. `resolve` computes a style for
@@ -59,7 +72,7 @@ Mounted at `app.ui`, reachable with `ctx.require(uiPlugin)`.
 
 | Method | Signature | Description |
 |---|---|---|
-| `tree` | `() => UiNode` | The live screen as plain data: every element with its rect, resolved style and state flags. A text node carries the words it draws. |
+| `tree` | `() => UiNode` | The live screen as plain data: every element with its rect, resolved style and state flags. A text node carries the words it draws, a `scroll` its `{ axis, offset, max, moving, snap? }`, an element with a named motion its id. |
 | `find` | `(key: string) => World.Entity \| undefined` | The entity of a keyed element, so a test can tap it. |
 | `lint` | `() => readonly Finding[]` | Tap targets under `tapTargetPt`, text that overflows in some locale, absolute elements without a `reason`. |
 | `fill` | `(key: string, value: string) => boolean` | Types into the text field with that key. |

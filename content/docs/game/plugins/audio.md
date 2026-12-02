@@ -9,7 +9,7 @@ order: 35
 ## What it does
 
 `audio` plays music and sound effects on three buses: `master`, `music` and `sfx`. It handles the
-effect kinds `sfx`, `stopSfx` and `music`, plays the scene's `music`, and reads the volumes from
+effect kinds `sfx`, `stopSfx`, `music` and `cue`, plays the scene's `music`, and reads the volumes from
 the committed player.
 
 | Set | Tier | Builds on | Emits |
@@ -23,8 +23,19 @@ node runs in a game with no sound.
 | Effect | What it does |
 |---|---|
 | `sfx(key, { bus?, id?, fadeMs? })` | Resolves when the sound started. With an `id` it plays through its own gain, and the next sound with that id fades it out. |
+| `sfx(key, { id, loop: true, bus?, fadeMs? })` | A looping sound, such as rain. It needs an `id`, fades in, and loops without a seam until a stop, another sound with its `id`, or the leave of its scene. |
 | `stopSfx(id, { fadeMs? })` | Fades out and ends a named sound. `fadeMs: 0` cuts it. |
 | `music(key \| null, { fadeMs? })` | Cross-fades to a track. `null` fades out. |
+| `cue(key)` | Decodes a track ahead and plays nothing, so a later `music(key)` starts with no decode wait. |
+
+**Loops.** Asking again for the loop that holds its `id` with the same key changes nothing; another
+key cross-fades. A loop belongs to the scene mounted when it was asked for, and fades out over
+`musicFadeMs` when that scene leaves. A system that keeps one playing asks again when
+`ctx.entered` is true, see [world](/docs/game/plugins/world/). Asked for before the unlock, it starts
+once the context runs.
+
+**One decoded track.** At `music: "decode"` only the playing track and cued ones stay decoded. Cue
+only what plays soon.
 
 **Volumes.** The player chooses volumes in the game, and a settings node commits them to
 `player`. Config `volumes` reads them from the committed player and applies them on every
@@ -78,7 +89,7 @@ and `assets:replaced` (a swapped sound).
 ## Example
 
 ```ts file="sound.ts" check
-import { audioPlugin, createApp, defineGame, music, screen, sfx, stopSfx, type } from "@moku-labs/game";
+import { audioPlugin, createApp, cue, defineGame, music, screen, sfx, stopSfx, type } from "@moku-labs/game";
 
 type Player = { settings: { audio: { master?: number; music?: number; sfx?: number } } };
 
@@ -94,6 +105,8 @@ export const win = defineNode({
   outcomes: { done: type() },
   run: async ({ fx, out }) => {
     await fx(music("board.theme"));
+    fx.start(cue("board.finale")); // decoded while the theme plays
+    fx.start(sfx("board.rain", { id: "rain", loop: true, fadeMs: 800 }));
     fx.start(sfx("board.fanfare", { id: "fanfare" }));
     fx.start(stopSfx("fanfare", { fadeMs: 300 }));
     return out.done();

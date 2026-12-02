@@ -20,11 +20,7 @@ back as they are.
 
 ## Config
 
-`pluginConfigs.bindings`.
-
-| Option | Type | Default | Description |
-|---|---|---|---|
-| `required` | `string[]` | `[]` | A list of binding names. No code in the package reads it: a missing name does not fail `createApp` or a request. |
+None. To require a binding, call `require` where you need it.
 
 ## API
 
@@ -72,8 +68,7 @@ export const flagsPlugin = createPlugin("flags", {
 ```
 
 :::gotchas
-- **Do not list it.** It is a default. Listing `bindingsPlugin` in `plugins` throws `Duplicate plugin name: "bindings"`. Reach its config through `pluginConfigs`.
-- **`required` is not a check.** To fail on a missing binding, call `require` where you need it.
+- **Do not list it.** It is a default. Listing `bindingsPlugin` in `plugins` throws `Duplicate plugin name: "bindings"`.
 - **The type is your word.** `require<T>` casts. It does not check that the binding is really a `T`.
 :::
 

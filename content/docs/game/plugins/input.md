@@ -18,7 +18,7 @@ says what it does with data components; the engine owns the drag, the hit test a
 |---|---|
 | `Tappable` | A tap answers its `intent` with its `payload`. |
 | `Pressable` | A long press answers its intent. |
-| `Draggable` | `{ payload, carry?, aim? }`: the view can be picked up. `aim` moves the hover and drop lookup to a point of the view. |
+| `Draggable` | `{ payload, carry?, aim? }`: the view can be picked up. A ui element can be one too; a drop nothing takes sends it home to its layout place. `aim` moves the hover and drop lookup to a point of the view. |
 | `DropTarget` | Names the intent a drop on it answers, with both payloads merged. |
 | `Swipeable` | A swipe answers its intent, with the direction in the payload. |
 | `Traceable` | Makes the view a cell of a trace: a finger drawn through cells answers one path. |

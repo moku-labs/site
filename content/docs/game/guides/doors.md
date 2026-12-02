@@ -83,10 +83,15 @@ state is a new object, `commit` when the snapshot is, `frame` every frame.
 | `render`, `effects`, `assets` | frame | Renderer, effects and asset numbers. |
 | `sounds`, `audioMuted` | frame | The audio journal and the master mute. Need `audioPlugin`. |
 | `filters` | frame | The filter kinds and the ones switched off. Needs `effectsPlugin`. |
+| `timelines` | frame | `anim.timelines()`: the running timelines and the last ended ones. Needs `animPlugin`. |
+| `warming` | frame | What the warms in flight wait for, `{ loading, uploading, posting }`. Dev builds only; elsewhere nothing waits. |
 | `log` | frame | `log.trace()`, all entries or those at `level` and above. |
 | `diff` | frame | What changed between two frames. Dev builds only, the last 120 frames. |
 
 ## Commands
+
+`run` checks the input against the command's schema first: a field it does not name, a missing one or a
+value of another kind throws, and nothing runs.
 
 Every command leaves a `moku:dev` debug entry in the log. Its `effect` says what it may change.
 
@@ -98,8 +103,9 @@ Every command leaves a `moku:dev` debug entry in the log. Its `effect` says what
 | `walk` | route | `flow.walk(route)`. |
 | `bookmark` | read | `flow.bookmark()`, plus the mounted `scene`. |
 | `restore` | raw | A bookmark, or a `/testing` repro. |
-| `saveExport`, `saveImport` | read, raw | The committed save out, and back in at the main flow's start. |
-| `step`, `pause`, `resume`, `timeScale`, `frameRate` | cosmetic | Time: frames, the `devtools` pause reason, the scale, the frame rate. |
+| `saveExport`, `saveImport` | read, raw | The committed save out with its schema `version`, and back in at the main flow's start. The import migrates an older save and refuses a newer one. |
+| `clock` | cheat | `{ advanceMs }`: moves the game clock forward; a moment that came due arrives as `elapsed`. |
+| `step`, `pause`, `resume`, `timeScale`, `frameRate` | cosmetic | Time: frames, the `devtools` pause reason, the scale, the frame rate. While paused, `clock.now()` stands; only `step` and `clock` move it. |
 | `capture` | read | `{ png }` of the canvas after the next drawn frame. `{ legend: true }` numbers the keyed views. |
 | `debug`, `reducedMotion`, `mute`, `filter` | cosmetic | Debug drawing, reduced motion, the master mute, a filter kind on or off. |
 
@@ -118,7 +124,7 @@ The engine reads three globals and never sets them.
 | Global `true` | Who sets it | Commands that run |
 |---|---|---|
 | `__MOKU_GAME_DEV__` | `moku-game dev`; a test with `vi.stubGlobal` | Every command. |
-| `__MOKU_GAME_CONTROL__` | `moku-game build --debug` | Every command. |
+| `__MOKU_GAME_CONTROL__` | `moku-game build --debug`, `native build --debug` | Every command. |
 | `__MOKU_GAME_AGENT__` alone | `moku-game build --debug=read` | `read` and `cosmetic` only; the others throw `controlReadOnly`. |
 
 With none of them, `run` throws `[game] Control commands run in dev builds only.` `moku-game build`

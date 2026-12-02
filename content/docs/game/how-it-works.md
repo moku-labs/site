@@ -48,10 +48,10 @@ The context a node gets:
 | `player` | A draft of the saved player tree. Mutate it. |
 | `session` | A draft of the session tree, never saved. |
 | `rng` | `rng.stream(id)` gives a deterministic stream. |
-| `fx` | `await fx(descriptor)`, `fx.start(descriptor)`, `fx.emit(hint(...))`. |
+| `fx` | `await fx(descriptor)`, `fx.start(descriptor)`, `fx.emit(hint(...))`, `fx.cancel(promise)`. |
 | `out` | One method per declared outcome. |
 | `signal` | Aborted on stop, on restore and on an inbox delivery. |
-| `now` | `clock.now()`, read once at node entry. |
+| `now` | `clock.now()`, read once when the node's scene stands. |
 
 ## Flows and edges
 
@@ -108,8 +108,11 @@ through `fx`.
 | `await fx(descriptor)` | Waits for the result. | Fails the node, unless the effect is cosmetic. |
 | `fx.start(descriptor)` | Goes on at once. Write it in place of `void fx(...)`. | The log entry `flow:fx-start-failed`. |
 | `fx.emit(hint(kind, payload))` | Goes on. Released after the commit of the edge. | Dropped in fast mode. |
+| `fx.cancel(promise)` | Goes on. The awaited effect ends now and resolves `undefined`. | `false` when there was nothing to end. |
 
-A cosmetic descriptor (`sfx`, `play`, `haptic`, `music`) that fails is a warn entry
+A popup the body left open closes when the body returns.
+
+A cosmetic descriptor (`sfx`, `play`, `haptic`, `music`, `cue`) that fails is a warn entry
 `flow:fx-cosmetic-failed` and resolves `undefined`. An awaited effect without a handler resolves
 `undefined` at once, so the same node runs headless.
 

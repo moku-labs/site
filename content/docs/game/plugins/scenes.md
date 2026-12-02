@@ -24,7 +24,27 @@ on a complete scene. A fast walk, a world that is not live and a headless app mo
 **The leave look.** Over the scene being left, a live switch shows a veil, and a loader once the
 switch is not done `afterMs` after its start. The loader is the engine's ring, a game texture, or a
 projection the scene declares. A scene's `leave` is merged over the config field by field; `false`
-turns a part or the whole off. The scene being entered may set the veil colour with `enter`.
+turns a part or the whole off. `loader.holdMs` is a floor: the swap waits that long. The scene being
+entered may set the colour and alpha of the veil with `enter.cover`. `leave` may be a function of the switch,
+`sw => ...` with `{ from, to }`: what it returns stands for the static value, and `undefined` leaves
+the config's look.
+
+**A transition.** With `leave.transition` or `enter.transition` the last frame of the old scene, veil
+and loader included, is drawn over the new one from the swap and goes in `ms`. The new scene takes taps
+from the swap on. The entered scene's transition wins, then the one of the scene being left, then the
+config's; `false` of the scene being left is final. Each level replaces the one below whole.
+
+| `kind` | The old picture | Own fields and defaults | Needs in `filters` |
+|---|---|---|---|
+| `fade` | Fades out | | |
+| `slide` | Slides off the screen | `to: "left"`, or `"right"`, `"up"`, `"down"` | |
+| `wipe` | Is swept away by an edge | `angle: 0`, `soft: 0.04` | `RevealLine` |
+| `iris` | Closes into a point | `x: 0.5`, `y: 0.5`, `soft: 0.05` | `RevealRound` |
+| `dissolve` | Is eaten by noise, with a rim | `scale: 8`, `edge: 0.08`, `edgeColor: 0xffffff` | `Dissolve` |
+
+Every kind takes `ms` (`400`, at most 5000), `ease` (`"inOut"`) and `reduced` (`"cut"`, or `"keep"` to
+play it under reduced motion). A kind whose filter no feature lists plays as `fade`, and a dev build
+says which one to list. Transitions need WebGPU; elsewhere, in fast mode and headless the switch cuts.
 
 A rest node with no `scene` keeps the mounted scene. A restore into it does too.
 
@@ -47,7 +67,7 @@ Mounted at `app.scenes`, reachable with `ctx.require(scenesPlugin)`.
 | `expect` | `(id: string) => void` | Names the scene the next node without its own `scene` mounts. The restore door calls it. An unknown id throws. |
 
 `defineScene(id, spec)` is the helper. Its spec: `bundle`, `bundles?: (state) => BundleKey[]`,
-`layers`, `projections`, `music?`, `leave?`, `enter?`. The `defineScene` of `defineGame` checks
+`layers`, `projections`, `music?`, `leave?` (a value, `false` or a function of the switch), `enter?`. The `defineScene` of `defineGame` checks
 the keys against the game's assets and bundles.
 
 ## Events
@@ -65,7 +85,7 @@ The `onEnter` stages of `flow`: `"begin"` for the veil, `"scene"` for the switch
 ## Example
 
 ```ts file="board.ts" check
-import { createApp, defineFeature, defineGame, screen, type } from "@moku-labs/game";
+import { createApp, defineFeature, defineGame, RevealLine, RevealRound, screen, type } from "@moku-labs/game";
 
 type Player = { items: { id: string }[] };
 
@@ -88,7 +108,8 @@ export const boardScene = defineScene("board", {
   bundle: "board",
   layers: { cells: {}, items: { sort: "y" } },
   projections: [boardItems],
-  music: "board.theme"
+  music: "board.theme",
+  leave: { transition: { kind: "wipe", angle: Math.PI } }
 });
 
 // A scene whose art depends on the session: mounted once "location" and the episode are in.
@@ -96,22 +117,25 @@ export const wardScene = defineScene("ward", {
   bundle: "location",
   bundles: ({ session }) => [session.episode],
   layers: { room: {} },
-  projections: []
+  projections: [],
+  enter: { transition: { kind: "iris", ms: 500 } },
+  leave: sw => (sw.to === "board" ? { loader: false } : undefined)
 });
 
 // A node names its scene; the runner switches before the node runs.
 export const awaitIntent = defineNode({ scene: "board", rest: true, outcomes: { merge: type() } });
 
 const app = createApp({
-  plugins: [...screen, defineFeature("board", { projections: [boardItems], scenes: [boardScene, wardScene] })],
+  plugins: [...screen, defineFeature("board", { projections: [boardItems], scenes: [boardScene, wardScene], filters: [RevealLine, RevealRound] })],
   pluginConfigs: { scenes: { buildMs: 3 } }
 });
 app.scenes.current();
 ```
 
 :::gotchas
-- **Every way in waits for the bundles.** A live entry, a restore and the `safeNode` recovery wait for all of `bundles(state)` before the gate opens.
+- **Every way in waits for the bundles.** A live entry, a restore and the `safeNode` recovery wait for all of `bundles(state)` before the gate opens. At a node of the mounted scene `bundles` is read again, and bundles it newly names are awaited and warmed.
 - **A loader projection gets a layer of its own.** No other projection of the scene may draw there.
+- **`config.leave` is a value.** A function there throws at `createApp`; write it in a scene. One that throws at a switch is logged as `scenes:leave-failed` and the config's look shows.
 - **`buildMs: 0` throws.** Use `leave: false` to drop the look, not the build budget.
 :::
 

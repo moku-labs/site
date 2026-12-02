@@ -115,7 +115,7 @@ export default {
 | `icon` | A 1024 px PNG. A placeholder by default. |
 | `targets` | `ios`, `android`, `macos`. The target of the command by default. |
 | `signing.android` | `keystorePath`, `keystorePasswordEnv`, `keyPasswordEnv?`, `keyAlias`. |
-| `signing.apple` | `teamId`. Keys stay in the env; Tauri reads them. |
+| `signing.apple` | `teamId`, and the App Store Connect key `apiKeyId`, `apiIssuer`, `apiKeyPath`, all three or none. Without them the key comes from the env, `APPLE_API_KEY`, `APPLE_API_ISSUER` and `APPLE_API_KEY_PATH`. The `.p8` stays outside the repo. |
 | `ios` | `minimumVersion`, `infoPlist`, `privacyManifest`. |
 | `dev` | The test app of `--store --dev`: `identifier` ending in `.dev`, `name?`, `icon?`. |
 
@@ -123,6 +123,9 @@ export default {
 `native`; orientation and background colour from `page`; the web build is `moku-game build`, the
 dev server `moku-game dev --port 5173`; one system row per name that needs a capability, `back`,
 `haptics`, `store`. The Tauri project lives in `.moku/tauri`, the apps in `dist-native`.
+
+A `page.boot` with `frame` and `rect` is also the launch picture of the native app, see
+[The boot picture](/docs/game/guides/game-shell/#the-boot-picture).
 
 ## Build it
 
@@ -137,9 +140,10 @@ dev server `moku-game dev --port 5173`; one system row per name that needs a cap
 | Command | Does |
 |---|---|
 | `moku-game native build <target> [--simulator]` | Builds the app: `ios`, `macos`, `android`. |
-| `moku-game native build <android\|ios> --debug [--editor host:port]` | A debug app beside the store app, with the editor's agent. |
+| `moku-game native build <android\|ios> --debug [--editor host:port\|lan]` | A debug app beside the store app, with the editor's agent. `--editor lan` reaches an editor on the same Wi-Fi. |
 | `moku-game native build <ios\|android> --store --build-number <n>` | A store build: an `.aab` on Android, an `.ipa` for App Store Connect on iOS. |
-| `moku-game native build <ios\|android> --store --dev --build-number <n>` | The test app of `native.dev`: store-signed, under its own `.dev` id, with the overlay, in `dist-native-dev`. |
+| `moku-game native build <ios\|android> --store --dev --build-number <n> [--editor host:port\|lan]` | The test app of `native.dev`: store-signed, under its own `.dev` id, with the overlay, in `dist-native-dev`. No editor link, unless `--editor` gives one; that is iOS only. |
+| `moku-game native build ios --store --build-number <n> --upload` | A store build, then the upload to App Store Connect. |
 | `moku-game native dev <target>` | Runs the native shell on the dev server. |
 | `moku-game native doctor`, `native clean` | Checks or removes the native project. |
 
@@ -152,7 +156,7 @@ in `.soak`, `.debug`, `.dev`, `.test` or `.staging`.
 :::gotchas
 - **Keep `.moku/` in `.gitignore`.** The Tauri projects are generated there: `.moku/tauri`, and `.moku/tauri-dev` and `.moku/tauri-debug` for the test and debug apps.
 - **A game has no `native.ts`, no `platform-bridge.ts` and no `web/`.** The engine page wires the shell from `config.ts`.
-- **`--store` refuses `--debug`, `--editor` and `--simulator`.** A store build is never a debug build.
+- **`--store` refuses `--debug` and `--simulator`.** `--editor` is allowed with `--store --dev` only. A store build is never a debug build.
 - **Without `native` in `config.ts`** every `moku-game native` verb stops: `[game] config.ts has no native section.`
 :::
 

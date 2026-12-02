@@ -13,6 +13,7 @@ An engine change that breaks a real game fails on its own pull request, not afte
 :::flow
 - discover the demos
 - refuse local paths
+- wait for the preview
 - write the PR's preview over each pin
 - run the demo's scripts
 :::
@@ -28,8 +29,13 @@ plain scripts, the same way a developer does locally.
 | `full` | `fast`, plus `bun run test:visual` | macOS | `demos / full` |
 | | plus `bun run test:editor` | ubuntu | |
 
-Pixel baselines run on macOS, because WebGPU loses its device on Linux runners. Each demo gets its
-own matrix job, and the two stable checks collect the results.
+Pixel baselines run on macOS, because WebGPU loses its device on Linux runners. One macOS job,
+`visual`, plays every demo in turn, so a run asks for one macOS runner. A failed demo does not stop
+the others. The `fast` and `editor` runs get a matrix job per demo. The two stable checks collect the
+results.
+
+Every job has a timeout, and each phase of a visual demo a deadline. Past it the running processes are
+listed and stopped, so a hang fails in minutes with its log.
 
 ## The caller
 
@@ -104,5 +110,6 @@ A folder at the root of `moku-labs/demos` whose `package.json` has `"moku": { "d
 - **A local path fails the run.** A tracked file with `/Users/`, `/home/…` or `?? "../` is refused. Pin a version, a preview URL or a packed `.tgz`.
 - **`game` replaces a pin in `dependencies`, `editor` one in `devDependencies`.** A demo that does not declare the package keeps what it has.
 - **`issue_comment` has no head branch.** The comment workflow passes `paired_ref` itself.
+- **The preview may come late.** `discover` waits up to ten minutes until every pkg.pr.new URL answers, and an install gets three tries.
 - **The preview must be on.** With `preview: false` in `ci`, the URL the demos install does not exist.
 :::

@@ -20,7 +20,8 @@ records in a custom provider.
 ## How it works
 
 - On Bun it uses `bun:sqlite`. On Node it uses `better-sqlite3`.
-- WAL mode with `synchronous=FULL`. Each state change commits inside `BEGIN IMMEDIATE`.
+- `busy_timeout` is set first, then WAL mode with `synchronous=FULL`. Two processes can open a new journal at once. Each state change commits inside `BEGIN IMMEDIATE`.
+- A multi-output item keeps each output's hash, mime type and optional name.
 - `gateToDispatching` does the budget check, the dedup and the state change in one transaction.
 - Every method except `isOpen()` throws before `app.start()` and after `app.stop()`.
 

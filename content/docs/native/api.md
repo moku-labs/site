@@ -47,6 +47,7 @@ capability, or a `projectDir` or `outDir` it refuses.
 | `app.backgroundColor` | `string` | none | Hex window colour during launch. On Android it also paints the splash, and the status bar icons follow it. |
 | `app.adaptiveIconInset` | `number` | none | Android adaptive icon inset, percent per side, above 0 and up to 30. `19.44` keeps art in the safe zone. |
 | `app.keepScreenOn` | `boolean` | none | iOS turns the idle timer off at launch. |
+| `app.launch` | `LaunchConfig` | none | Android: the still the shell holds until the page's first frame. See [project](/docs/native/plugins/project/). |
 | `web.build` | `string` | `"bun run build"` | Runs before a build, in `web.cwd`. |
 | `web.devCommand` | `string` | `"bun run dev"` | Runs before `dev`, in `web.cwd`. |
 | `web.devUrl` | `string` | `"http://localhost:5173"` | The dev server, and the readiness poll target. |
@@ -163,7 +164,7 @@ Composed for you. The instances are exported for `depends` and `ctx.require`.
 | `Target`, `MobileTarget` | The five targets, and `"ios" \| "android"`. |
 | `BuildFlavor`, `BuildProfile` | `{ simulator?, aab?, debug?, dev? }`, and `"store" \| "debug" \| "dev"`. |
 | `NativePhase`, `NativePhaseEvent`, `NativeCompleteEvent` | The pipeline and its events. |
-| `CapabilityConfigMap`, `Orientation`, `PlistValue` | Parts of the config. |
+| `CapabilityConfigMap`, `LaunchConfig`, `Orientation`, `PlistValue` | Parts of the config. |
 | `SigningConfig`, `AppleSigning`, `AppleExportMethod` | The signing config. |
 | `TauriRunner` | The absolute `{ nodePath, tauriJsPath }` pair. |
 | `Build`, `Cli`, `Doctor`, `Project`, `Tauri` | One type namespace per plugin: `Build.BuildResult`, `Doctor.DoctorReport`, `Tauri.TauriErrorKind`. |

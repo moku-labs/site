@@ -52,7 +52,7 @@ export const tools = createTools({ pluginConfigs: { workspace: { defaultWorkspac
 | perf | `feedPasses` | `false` | Read the engine's pass ring and send the pass rows. |
 | perf | `feedSystems` | `true` | Read and send the top 5 systems of each frame. |
 | perf | `feedNodes` | `false` | Read and send the demand marks of each frame. |
-| recorder | `autoStart` | `false` | `false`: nothing records until someone starts it. `"device"`: a log starts by itself on a debug build. `true`: on every page. |
+| recorder | `autoStart` | `false` | `false`: nothing records until someone starts it. `"device"`: a log starts by itself on a debug build; the page agent passes it. `true`: on every page. |
 | recorder | `keepMb` | `64` | Most MB in memory. 1 to 512. |
 | recorder | `flushEveryMs` | `1000` | How often the queue is serialized, 100 to 10000. |
 | recorder | `persistEveryMs` | `5000` | How often text is written to the store, 1000 to 60000. |
@@ -106,6 +106,7 @@ export const tools = createTools({ pluginConfigs: { workspace: { defaultWorkspac
 | collector | `adb` | `"adb"` | The adb command: a name on `PATH` or a path. |
 | collector | `adbTimeoutMs` | `5000` | The longest one adb command may run, ≥ 500. |
 | collector | `appId` | `undefined` | The game's Android package; `<appId>.debug` is preferred when installed. |
+| collector | `device` | `undefined` | The one phone by wire, an `adb devices` serial, that gets `adb reverse`. Set by `--device` or `ANDROID_SERIAL`. `undefined`: none. |
 | pages | `title` | `"moku editor"` | Tools page `<title>`. |
 | pages | `editorUrl` | `"vscode://file/{path}:{line}"` | The "Open in editor" link template. |
 | pages | `pageDir` | `undefined` | Built page folder; `undefined` is `dist/tools` next to the module. |
@@ -113,7 +114,7 @@ export const tools = createTools({ pluginConfigs: { workspace: { defaultWorkspac
 | pages | `toolsPage` | `true` | Serve the tools page and its assets. |
 
 The switches of `moku-editor perf` are not options of their own. They map onto the fields above:
-`--port` to `hub.devicePort`, `--lan` to `hub.deviceLan`, `--out` to `collector.out`, `--every` to
+`--device` to `collector.device`, `--port` to `hub.devicePort`, `--lan` to `hub.deviceLan`, `--out` to `collector.out`, `--every` to
 `collector.everyS`, `--no-ui` to `pages.toolsPage: false`.
 
 ## Tools

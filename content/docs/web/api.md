@@ -157,8 +157,8 @@ function hardNavigate(url: string): void;
 function createChannel<T>(options: ChannelOptions<T>): Channel<T>;
 ```
 
-`IslandContext` has `el`, `data`, `params`, `meta`, `locale`, `url`, `navigate`, `state`,
-`set(patch)`, `flush()`, `cleanup(dispose)` and `island<T>(name)`. `createIsland` throws on an
+`IslandContext` has `el`, `data`, `params`, `meta`, `locale`, `url`, `navigate`, `updateUrl`, `state`,
+`set(patch)`, `flush()`, `cleanup(dispose)`, `island<T>(name)` and `require(plugin)`. `createIsland` throws on an
 empty name or an unknown hook. `lazyEmbed` activates the `::embed` facades of the content
 pipeline. `navigate` and `hardNavigate` are no-ops before `app.start()`. See
 [Islands](/docs/web/guides/islands/) and [SPA navigation](/docs/web/guides/spa/).
@@ -250,7 +250,7 @@ types. Each plugin's config, API and events are on its own page under Plugins.
 | `app.i18n.locales()` `defaultLocale()` `isLocale(x)` `localeName(l)` `ogLocale(l)` `t(l, key)` | [i18n](/docs/web/plugins/i18n/) |
 | `app.router.match(path)` `toUrl(name, params)` `entries()` `manifest()` `clientManifest()` `mode()` | [router](/docs/web/plugins/router/) |
 | `app.head.render(route, data)` `siteHead(input)` `composeTitle(head)` | [head](/docs/web/plugins/head/) |
-| `app.spa.register(island)` `navigate(path, options?)` `hardNavigate(url)` `current()` `island(name)` | [spa](/docs/web/plugins/spa/) |
+| `app.spa.register(island)` `navigate(path, options?)` `hardNavigate(url)` `updateUrl(path)` `current()` `island(name)` | [spa](/docs/web/plugins/spa/) |
 | `app.content.loadAll(options?)` `load(slug, locale)` `renderMarkdown(md)` `invalidate(paths)` `articleToCard(a)` `contentDir()` | [content](/docs/web/plugins/content/) |
 | `app.data.at(path)` `write(entries, options?)` `urlFor(path)` `fileFor(path)` | [data](/docs/web/plugins/data/) |
 | `app.collection.at(c, s)` `write(entries, options?)` `urlFor(c, s)` `fileFor(c, s)` | [collection](/docs/web/plugins/collection/) |
@@ -323,7 +323,7 @@ function renderIsland<S extends object>(render: IslandRender<S>, input: { state:
 ```
 
 `mountIsland` mounts one island through the real spa internals, with no `createApp`. Options:
-`html`, `el`, `params`, `meta`, `data`, `locale`, `url`, `persistent`, `islands`. The handle has
+`html`, `el`, `params`, `meta`, `data`, `locale`, `url`, `persistent`, `islands`, `plugins`. The handle has
 `el`, `state`, `api`, `emitted`, `fire(spec)`, `dispatch(selector, event)`, `flush()`,
 `settle()`, `navStart()`, `navEnd(route?)` and `unmount()`. `renderIsland` renders a `render`
 function against fixture state and returns `host`, `html()`, `find(selector)` and `unmount()`.

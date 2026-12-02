@@ -13,13 +13,18 @@ and sends one `elapsed` signal when it arrives.
 
 | Set | Tier | Builds on | Emits |
 |---|---|---|---|
-| logic, in every app | Standard | nothing | nothing |
+| logic, in every app | Standard | `lifecycle` | nothing |
 
 A node never touches the clock. It reads `now`, taken once at node entry, from its context. A
-timer is a moment stored in `player`. The node arms it with `await fx(schedule(moment))` and waits
+timer is a moment stored in `player`. The node arms it with `await fx(schedule(moment))`, cancels the
+pending one with `await fx(schedule())`, and waits
 for `elapsed` at a rest node that lists it in its `inbox`. [flow](/docs/game/plugins/flow/) posts
 `{ type: "elapsed", payload: { now } }` into its inbox when the moment arrives and when the game
 resumes.
+
+While the stack of [lifecycle](/docs/game/plugins/lifecycle/) holds `"devtools"`, the pause of an
+editor, the clock stands: only `advance` and the door `game.step` move it. It goes on from where it
+stood. Any other pause leaves it on the source.
 
 ## Config
 
@@ -41,7 +46,8 @@ Mounted at `app.clock`, reachable with `ctx.require(clockPlugin)`.
 | Method | Signature | Description |
 |---|---|---|
 | `now` | `() => number` | Trusted time. Never decreases. |
-| `scheduleAt` | `(moment: number \| undefined) => void` | Replaces the single pending due moment. A moment in the past fires on the next macrotask of the source. |
+| `scheduleAt` | `(moment: number \| undefined) => void` | Replaces the single pending due moment. `undefined` cancels it. A moment in the past fires on the next macrotask of the source. |
+| `advance` | `(ms: number) => number` | Moves the clock forward and delivers a moment that came due. Answers `now()`. 0 or less throws. The door `game.clock` calls it. |
 | `onElapsed` | `(listener: (input: { now: number }) => void) => () => void` | Listens for `elapsed`: a due moment arrived, or `poke` was called. |
 | `poke` | `() => void` | Delivers `elapsed` now, without touching the due moment. The engine calls it on resume. |
 | `dueAt` | `() => number \| undefined` | The pending due moment. |
@@ -56,7 +62,7 @@ None.
 
 ### Listens to
 
-None.
+`lifecycle:changed`: the clock stands while `"devtools"` is on the stack.
 
 ## Example
 
@@ -80,7 +86,7 @@ source.advance(3 * 60_000); // a fake clock fires due timers synchronously
 
 :::gotchas
 - **No `setTimeout` in game logic.** Store the due moment in `player` and `await fx(schedule(moment))`. The [lint rules](/docs/game/guides/lint/) refuse timers in logic files.
-- **One pending moment.** `scheduleAt` replaces it. The clock does not reschedule by itself.
+- **One pending moment.** `scheduleAt` replaces it, `schedule()` cancels it. The clock does not reschedule by itself.
 - **How long is left is computed from `now`.** The save holds the moment, never a countdown.
 :::
 

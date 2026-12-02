@@ -82,14 +82,34 @@ An unknown provider, or a registered value that fails the shape check, throws:
 | `language` | `string` | no | BCP-47 tag, e.g. `"en-US"`, for providers that need a hint. |
 | `model` | `string` | no | Provider-scoped model id. |
 | `format` | `"mp3" \| "wav" \| "ogg"` | no | Output container. Defaults to `config.defaultFormat`. |
+| `settings` | `VoiceSettings` | no | Voice settings. Each provider maps them to its own names. |
+| `seed` | `number` | no | Whole number, 0 or more. Best-effort repeatable takes. |
+| `previousText` | `string` | no | Text spoken before this line, for intonation. |
+| `nextText` | `string` | no | Text spoken after this line, for intonation. |
+| `outputFormat` | `string` | no | Provider-scoped encoding, e.g. `"mp3_44100_192"`. Wins over `format`. |
 | `params` | `Record<string, unknown>` | no | Provider params. Merged over the pack defaults. |
+
+A provider ignores a field it does not support. [elevenlabs](/docs/ai/plugins/elevenlabs/#voiceover)
+reads all of them.
+
+### `VoiceSettings`
+
+Every field is optional.
+
+| Field | Type | Description |
+|---|---|---|
+| `stability` | `number` | 0 (more expressive) to 1 (steadier). |
+| `similarity` | `number` | 0 to 1. How close to the original voice. |
+| `style` | `number` | 0 to 1. Style exaggeration. |
+| `speakerBoost` | `boolean` | More similarity to the speaker, at some latency. |
+| `speed` | `number` | Speaking rate. 1 is normal. |
 
 ### `VoiceoverResult`
 
 | Field | Type | Description |
 |---|---|---|
 | `audio` | `Uint8Array` | The audio bytes. |
-| `mimeType` | `string` | `audio/mpeg`, `audio/wav` or `audio/ogg`. |
+| `mimeType` | `string` | `audio/mpeg`, `audio/wav`, `audio/ogg`, or `audio/L16;rate=<hz>` for ElevenLabs `pcm_*`. |
 | `costUsd` | `number` | Actual cost, USD. |
 | `meta` | `Record<string, unknown>?` | Metadata only, e.g. `durationMs`, `characters`, `model`. |
 
@@ -189,5 +209,6 @@ None.
 
 ## Related
 
+- [dialogue](/docs/ai/plugins/dialogue/): several voices in one take.
 - [runner](/docs/ai/plugins/runner/): the durable path for the same handlers.
 - [elevenlabs](/docs/ai/plugins/elevenlabs/), [openai](/docs/ai/plugins/openai/): the providers.

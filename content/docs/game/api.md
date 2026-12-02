@@ -86,7 +86,7 @@ effect id it did not declare, does not compile.
 |---|---|
 | `defineNode`, `defineFlow`, `defineFeature` | `player`, `session`, `scenes`. Not root exports: they come from the kit. |
 | `projection`, `system` | `player`, `session`. |
-| `sprite`, `Sprite`, `NineSlice`, `frames`, `Frames`, `sfx`, `music`, `defineStyle`, `Displacement` | `assets`. |
+| `sprite`, `Sprite`, `NineSlice`, `frames`, `Frames`, `sfx`, `music`, `cue`, `defineStyle`, `Displacement` | `assets`. |
 | `defineBundles`, `load`, `ready`, `defineScene` | `assets`, `bundles`, `player`, `session`. |
 | `tr`, `key` | `strings`. |
 | `label`, `bind`, `defineTextStyles`, `defineTextFormats` | `textStyles`, `textFormats`. |
@@ -106,7 +106,7 @@ function contribution(slot: SlotNode, spec: { flow: AnyFlow; order: number; when
 function defineFeature(name: string, description: FeatureDescription): FeaturePlugin;
 function flattenFeatures(list: readonly FeatureTree[]): FeatureTree[];
 
-function schedule(moment: number | undefined): Descriptor<void>;
+function schedule(moment?: number): Descriptor<void>;
 function guide(options: GuideOptions): Descriptor<void>;
 function hint(kind: string, payload?: Json): Hint;
 function defineEffect<Payload, Result>(kind: string, options?: { fast?: "run" | "skip"; cosmetic?: boolean }): Effect<Payload, Result>;
@@ -124,7 +124,7 @@ class SaveUnreadableError extends Error {
 | `contribution` | Builds a `contribute` entry and checks the flow's outcomes against the slot at compile time. |
 | `defineFeature` | Turns a feature description into a plugin. `feature.logicOnly` keeps only the logic keys, for headless tests. |
 | `flattenFeatures` | The plugin list of a feature tree, a parent before its children. |
-| `schedule`, `guide`, `hint` | Effect descriptors: arm the clock, narrow the gate for a tutorial step, a cosmetic hint for `fx.emit`. |
+| `schedule`, `guide`, `hint` | Effect descriptors: arm the clock (`schedule()` cancels the pending moment), narrow the gate for a tutorial step, a cosmetic hint for `fx.emit`. |
 | `defineEffect` | A game's own typed effect. `effect.handle(fx, handler)` registers its one handler. |
 | `SaveUnreadableError` | Thrown by `model.store.load()` when the save cannot be read. |
 
@@ -185,7 +185,7 @@ function system<const Terms extends readonly QueryTerm[]>(definition: {
   phase: "input" | "animate" | "layout" | "sync";
   query: Terms;
   scenes?: readonly string[];
-  run(entities: Iterable<QueryTuple<Terms>>, ctx: { world; res; snapshot; time; resumed }): void;
+  run(entities: Iterable<QueryTuple<Terms>>, ctx: { world; res; snapshot; time; resumed; entered }): void;
 }): SystemDefinition<Terms>;
 function projection<Item>(spec: ProjectionSpec<Item>): ProjectionSpec<Item>;
 
@@ -211,7 +211,7 @@ See [world](/docs/game/plugins/world/).
 ## Renderer
 
 ```ts no-check="a simplified signature; the exports are checked against the package"
-const Transform: ComponentType<{ x: number; y: number; rotation: number; scale: number }>;
+const Transform: ComponentType<{ x: number; y: number; rotation: number; scale: number; scaleX?: number; scaleY?: number; pivot: Point }>;
 const Sprite: ComponentType<SpriteValue>;
 const NineSlice: ComponentType<NineSliceValue>;
 const Shape: ComponentType<ShapeValue>;
@@ -219,6 +219,7 @@ const Parent: ComponentType<{ entity: Entity }>;
 const Display: ComponentType<DisplayValue>;
 const Overlay: ComponentType<OverlayValue>;
 const HudPart: ComponentType<{ key: string }>;
+const Source: ComponentType<{ scale: 0.25 | 0.5 }>;
 function sprite(options: SpriteOptions): [SpriteValue, TransformValue];
 
 function frameAt(ring: FrameRing, age: number): FrameRecord | undefined;
@@ -237,7 +238,8 @@ const PROBLEM_RULES: readonly ["filter-still", "target-churn", "retakes"];
 |---|---|
 | `Transform`, `Sprite`, `NineSlice`, `Shape`, `Parent`, `Display` | The display components. `Shape` draws a rounded rectangle, a triangle or an arc. |
 | `Overlay` | On the root of an overlay: keeps what is under it as one picture, draws the dim. |
-| `HudPart` | Tags a HUD view an overlay keeps shown or lets fade. |
+| `HudPart` | Tags a HUD view an overlay keeps shown or lets fade. The value types `HudReturn`, `HudReturnKey` and `HudEase` are root exports. |
+| `Source` | Marks the view a frosted window, `Frost`, reads in place of the canvas. |
 | `sprite` | The `Sprite` and `Transform` of a view in one call. |
 | `frameAt` | One record of the performance monitor's frame ring. |
 | `PERF_LOG_VERSION`, `PERF_GAP_BUCKETS`, `PERF_CAUSES`, `MONITOR_SECTIONS`, `DEMAND_REASONS`, `PASS_KINDS`, `CANVAS_RESTARTS`, `SHADER_WHATS`, `PROBLEM_RULES` | The constant lists of the performance log of an agent build, for tools that read it. |
@@ -247,9 +249,9 @@ See [renderer](/docs/game/plugins/renderer/).
 ## Input
 
 ```ts no-check="a simplified signature; the exports are checked against the package"
-const Tappable: ComponentType<{ intent: string; payload: Json }>;
+const Tappable: ComponentType<{ intent: string; payload: Json; point?: true }>;
 const Pressable: ComponentType<{ intent: string; payload: Json }>;
-const Draggable: ComponentType<{ payload: Json; carry?: unknown; aim?: { x: number; y: number } | null }>;
+const Draggable: ComponentType<{ payload: Json; carry: readonly string[]; aim?: { x: number; y: number } | null }>;
 const DropTarget: ComponentType<{ intent: string; payload: Json }>;
 const Swipeable: ComponentType<{ intent: string; payload: Json }>;
 const Traceable: ComponentType<{ intent: string; payload: Json }>;
@@ -270,10 +272,10 @@ data. `Touchable` reaches the tap listeners and answers nothing. `Held`, `Hovere
 ## Assets and scenes
 
 ```ts no-check="a simplified signature; the exports are checked against the package"
-function defineBundles<Key extends string>(map: Partial<Record<Key, { tier: Tier; files?: readonly string[]; release?: "budget" | "leave"; mipmaps?: true | readonly string[] }>>): BundleMap<Key>;
+function defineBundles<Key extends string>(map: Partial<Record<Key, { tier: Tier; files?: readonly string[]; release?: "budget" | "leave"; mipmaps?: true | readonly string[]; drawn?: Record<string, number | { perUnit: number } | readonly [small: number, large: number]>; astc?: true | readonly string[] }>>): BundleMap<Key>;
 function load(bundle: string | readonly string[]): Descriptor<LoadResult | undefined>;
 function ready(bundle: string | readonly string[]): Descriptor<boolean | undefined>;
-function defineScene(id: string, scene: { bundle: string; bundles?: (state) => string[]; layers: LayerMap; projections: readonly Projection[]; music?: string; leave?: SceneLeave | false; enter?: SceneEnter }): SceneDefinition;
+function defineScene(id: string, scene: { bundle: string; bundles?: (state) => string[]; layers: LayerMap; projections: readonly Projection[]; music?: string; leave?: SceneLeave | ((sw: { from: string; to: string }) => SceneLeave | undefined); enter?: SceneEnter }): SceneDefinition;
 ```
 
 `defineBundles` describes the bundles of a feature. `load` and `ready` are effects a node awaits.
@@ -283,7 +285,7 @@ function defineScene(id: string, scene: { bundle: string; bundles?: (state) => s
 ## Animation
 
 ```ts no-check="a simplified signature; the exports are checked against the package"
-function defineAnimation<Tags extends SlotTags>(id: string, spec: { slots: Tags; build: (slots, tools: { at }) => Step }): AnimationDefinition<Tags>;
+function defineAnimation<Tags extends SlotTags>(id: string, spec: { slots: Tags; build: (slots, tools: { at; reducedMotion?: boolean }) => Step }): AnimationDefinition<Tags>;
 function sequence(...steps: readonly Step[]): Step;
 function parallel(...steps: readonly Step[]): Step;
 function stagger<Item>(items: readonly Item[], staggerMs: number, build: (item: Item, index: number) => Step): Step;
@@ -293,6 +295,7 @@ function wait(durationMs: number): Step;
 function mark(name: string): Step;
 function frames(target: Target, options: { keys: readonly string[]; fps: number; loop?: boolean }): Step;
 function sfx(key: string, options?: { bus?: string; id?: string; fadeMs?: number }): SfxDescriptor;
+function sfx(key: string, options: { bus?: string; id: string; fadeMs?: number; loop: true }): SfxDescriptor;
 function stopSfx(id: string, options?: { fadeMs?: number }): StopSfxDescriptor;
 function haptic(kind: HapticKind): HapticDescriptor;
 function use<Tags>(animation: AnimationDefinition<Tags>, slots: SlotValues<Tags>, tools?: BuildTools): Step;
@@ -300,10 +303,10 @@ function spawn(id: string, components: readonly ComponentValue[], options?: { la
 function spawned(id: string): { spawned: string };
 function play<Tags>(animation: AnimationDefinition<Tags>, slots: SlotValues<Tags>): PlayDescriptor;
 function external(player: ExternalPlayer, clip: string): never;
-function defineMotion(spec: { states?; transition?; on: { enter?; exit?; change? }; when?: "always" | "change" }): ProjectionMotion;
+function defineMotion(spec: { id?: string; states?; keyframes?; transition?; loop?; on: { enter?; exit?; change? }; when?: "always" | "change" }): ProjectionMotion;
 function cubicBezier(x1: number, y1: number, x2: number, y2: number): (t: number) => number;
 
-const Animation: ComponentType<AnimationValue>;
+const Animation: ComponentType<{ playing: number }>;
 const Frames: ComponentType<{ keys: readonly string[]; fps: number; loop: boolean; playing: boolean }>;
 const AnimPlayer: ResourceType<{ play(animation, slots): PlayHandle }>;
 ```
@@ -334,7 +337,7 @@ const Text: ComponentType<TextValue>;
 function label(options: { text: string | Message; style: string; at: Point; anchor?: Point }): [TextValue, TransformValue];
 function defineTextStyles(map: Record<string, TextStyleInput>): TextStyles;
 function defineTextFormats(map: Readonly<Record<string, (value: number) => { content; style }>>): TextFormats;
-function bind<Value extends object>(component: ComponentHandle<Value>, field: BindField<Value>, options?: { format?: "int" | "mm:ss" | "h:mm:ss" | "duration" }): TextBind;
+function bind<Value extends object>(component: ComponentHandle<Value>, field: BindField<Value>, options?: { format?: "int" | "mm:ss" | "h:mm:ss" | "duration" | FormatName }): TextBind;
 const Countdown: ComponentType<{ until: number; left: number }>;
 ```
 
@@ -347,7 +350,8 @@ const Countdown: ComponentType<{ until: number; left: number }>;
 | `bind`, `Countdown` | Show a numeric component field; count down to a `clock` moment. |
 
 The root also exports the types `BindOptions`, `CountdownValue`, `TextFormat`, `TextFormats`,
-`TextFormatAnswer`, `TextFormatFunction` and `FormattedNumber`. See [i18n](/docs/game/plugins/i18n/)
+`TextFormatAnswer`, `TextFormatFunction`, `FormattedNumber`, `TextRunStyle` (the `boldStyle` of a
+style) and `TextTagStyle` (a `text` tag's style that names a text style key). See [i18n](/docs/game/plugins/i18n/)
 and [text](/docs/game/plugins/text/).
 
 ## Interface
@@ -355,10 +359,11 @@ and [text](/docs/game/plugins/text/).
 ```ts no-check="a simplified signature; the exports are checked against the package"
 function defineComponent<Properties, Local, Outcomes>(name: string, spec: { local?: Local; outcomes?: Outcomes; view: (props: Properties, local: Local) => DescriptionNode }): ComponentDefinition;
 function popup(component: PopupComponent, props: Properties, options?: { over?: string }): Descriptor<Answer>;
-function defineStyle<const Given extends Style>(style: Given): Readonly<Given>;
+function defineStyle<const Given extends Style | TextTagStyle>(style: Given): Readonly<Given>;
 function defineTokens<const Given extends Tokens>(tokens: Given): Readonly<Given>;
-function resolve(style: Style | undefined, flags: StyleFlags, viewport: ViewportSize): ResolvedStyle;
+function resolve(style: Style | TextTagStyle | undefined, flags: StyleFlags, viewport: ViewportSize): ResolvedStyle;
 function music(key: string | null, options?: { fadeMs?: number }): Descriptor<void>;
+function cue(key: string): Descriptor<void>;
 
 const Box: ComponentType<{ x: number; y: number; w: number; h: number }>;
 const LocalWrite: ComponentType<LocalWriteValue>;
@@ -372,6 +377,7 @@ const DebugTrigger: TagType;
 | `popup` | The effect that opens a popup and resolves with the pressed button's answer. |
 | `defineStyle`, `defineTokens`, `resolve` | The style vocabulary, shared values, and a style computed for given flags. |
 | `music` | The effect that switches the music track. |
+| `cue` | The effect that decodes a track ahead and plays nothing, so a later `music` starts at once. |
 | `Box`, `LocalWrite`, `ScrollState` | Components of ui elements: the rect, a write into local state, a scroll's offset. |
 | `DebugTrigger` | Five taps on that view open the editor's overlay on a page with the agent. |
 
@@ -382,7 +388,7 @@ See [ui](/docs/game/plugins/ui/) and [audio](/docs/game/plugins/audio/).
 ```ts no-check="a simplified signature; the exports are checked against the package"
 function defineEmitter(id: string, config: EmitterConfig): EmitterDefinition;
 const Emitter: ComponentType<{ effect: string; active: boolean }>;
-function defineFilter<Uniforms>(id: string, spec: { wgsl: string; glsl: string; uniforms?: Uniforms; passes?; padding?; inputs?; fallback?; cache?; area? }): FilterComponent;
+function defineFilter<Uniforms>(id: string, spec: { wgsl: string; glsl: string; uniforms?: Uniforms; passes?; padding?; inputs?; fallback?; cache?; area?; resolution?; backdrop? }): FilterComponent;
 const Glow: FilterComponent<GlowValue>;
 const Outline: FilterComponent<OutlineValue>;
 const Blur: ComponentType<BlurValue>;
@@ -390,11 +396,29 @@ const ColorMatrix: ComponentType<ColorMatrixValue>;
 const Noise: ComponentType<NoiseValue>;
 const Displacement: ComponentType<DisplacementValue>;
 const Alpha: ComponentType<AlphaValue>;
+
+const Aura: FilterComponent<AuraValue>;
+const Bloom: FilterComponent<BloomValue>;
+const Dissolve: FilterComponent<DissolveValue>;
+const Flash: FilterComponent<FlashValue>;
+const Fold: FilterComponent<FoldValue>;
+const Frost: FilterComponent<FrostValue>;
+const Grade: FilterComponent<GradeValue>;
+const GradientMap: FilterComponent<GradientMapValue>;
+const Mirror: FilterComponent<MirrorValue>;
+const Pixelate: FilterComponent<PixelateValue>;
+const RevealLine: FilterComponent<RevealLineValue>;
+const RevealRound: FilterComponent<RevealRoundValue>;
+const Shadow: FilterComponent<ShadowValue>;
+const Shine: FilterComponent<ShineValue>;
+const Vignette: FilterComponent<VignetteValue>;
+const Wave: FilterComponent<WaveValue>;
 ```
 
 `defineEmitter` and `Emitter` are particles; `defineFilter` makes a filter component from a WGSL
 body and its GLSL twin. `Glow`, `Outline`, `Blur`, `ColorMatrix`, `Noise`, `Displacement` and
-`Alpha` are the built-in filters. All of them need `effectsPlugin`. See
+`Alpha` are the built-in filters. The second group is the effect set: a feature lists the members it
+uses under `filters`. Their value types are root exports. All of them need `effectsPlugin`. See
 [effects](/docs/game/plugins/effects/).
 
 ## Platform
@@ -460,6 +484,7 @@ function defineGameApp(definition: {
   flow: AnyFlow;
   player: Json;
   session: Json;
+  strings?: TypeTag<Strings>;
   safeNode?: string;
   orientation?: "portrait" | "landscape";
   referenceSide?: number;
@@ -518,7 +543,7 @@ function watchEngine(root: string, options?: { onChange?: (change: { before; aft
 
 | Export | What it does |
 |---|---|
-| `runCli` | The bin `moku-game`: `dev`, `build`, `native`, `keys`, `pack`, `visual`, `help`. |
+| `runCli` | The bin `moku-game`: `dev`, `build`, `native`, `keys`, `pack`, `sizes`, `visual`, `help`. |
 | `preparePage` | Writes the dev page of `moku-game dev` into `<root>/.moku/`, for a server the caller starts. The editor calls it. |
 | `watchKeys` | Keeps `generated/` fresh while that page is open. |
 | `watchEngine` | Tells when the installed engine changed: restart the page server, or run `bun install`. |
@@ -566,7 +591,7 @@ See [Assets](/docs/game/guides/assets/).
 function read<Output>(app: App, source: Source<Output>, input?: Input): Output;
 function watch<Output>(app: App, source: Source<Output>, input: Input, fn: (value: Output) => void): () => void;
 function defineSource(source: { id: string; title: string; input: InputSchema; changes: "frame" | "commit" | "edge"; read(app, input): Output }): Source;
-const sources: Readonly<{ graph; position; history; tainted; cheats; model; entities; projections; ui; locate; render; sounds; audioMuted; effects; filters; assets; log; explain; diff; schema; at }>;
+const sources: Readonly<{ graph; position; history; tainted; cheats; model; entities; projections; ui; locate; render; sounds; audioMuted; effects; filters; assets; log; explain; diff; schema; at; timelines; warming }>;
 ```
 
 `read` reads a source once. `watch` reads on the `signals` phase when the source changes and
@@ -578,10 +603,10 @@ build. See [Doors for the editor](/docs/game/guides/doors/).
 
 ```ts no-check="a simplified signature; the exports are checked against the package"
 function run<Output>(app: App, command: Command<Output>, input?: Input): Promise<{ value: Output; state: { path: string; frame: number; tainted: boolean } }>;
-function defineCommand(command: { id: string; title: string; input: InputSchema; effect: "read" | "route" | "cosmetic" | "cheat" | "raw"; run(app, input); overlay?: "toggle" | "button" }): Command;
+function defineCommand(command: { id: string; title: string; input: InputSchema; effect: "read" | "route" | "cosmetic" | "cheat" | "raw"; run(app, input); overlay?: "toggle" | "button"; value?; choices?; choice? }): Command;
 function controlRefused(): ControlRefusedError;
 function controlReadOnly(id: string): ControlReadOnlyError;
-const commands: Readonly<{ answer; tap; drag; key; walk; bookmark; restore; saveExport; saveImport; step; pause; resume; capture; debug; reducedMotion; fill; scroll; timeScale; frameRate; mute; trace; filter }>;
+const commands: Readonly<{ answer; tap; drag; key; walk; bookmark; restore; saveExport; saveImport; step; clock; pause; resume; capture; debug; reducedMotion; fill; scroll; timeScale; frameRate; mute; trace; filter }>;
 ```
 
 `run` runs a command and resolves `{ value, state }`. Commands run in dev and debug builds only.

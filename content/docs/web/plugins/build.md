@@ -43,7 +43,8 @@ and the others still finish. A disabled phase emits no `build:phase` event.
 
 The JS entry is `clientEntry`, or the first file found of `src/client/main.ts`,
 `src/client/main.tsx` and `src/main.ts`. The CSS entry is `src/client/styles.css` or
-`src/styles/main.css`. Every page also gets a `<meta name="build-id">` with the run id.
+`src/styles/main.css`. Only the entry points and the entry's own stylesheet get a tag on every page.
+A chunk, a source map or a file imported `with { type: "file" }` gets none. Every page also gets a `<meta name="build-id">` with the run id.
 
 ## Config
 

@@ -111,6 +111,7 @@ write, so a `kill -9` loses only work in flight.
 | What happened | What the next run does |
 |---|---|
 | Crash or kill | `moku run` or `runner.resume()` queues the `dispatching` items again. `done` items are never billed again. |
+| A run started from in-memory builds ended early | `resume` refuses it. Start the same builds again: done items are reused and live jobs adopted. |
 | Ctrl-C or an aborted `signal` | The run stops admitting and drains, then settles `paused`. Exit code 4. |
 | `app.stop()` | Pauses every active run and waits for it. |
 | A `submit` + `poll` job was in flight | The job id was journaled before any wait, so the next attempt polls the same job. It does not pay twice. |
@@ -164,11 +165,16 @@ returns, and the order of registration decides the third step of [Which provider
 | Task | Providers, in registration order |
 |---|---|
 | `voiceover` | `elevenlabs`, `openai` |
+| `dialogue` | `elevenlabs` |
 | `translate` | `openai` |
 | `prompt-gen` | `openai`, `anthropic`, `codex`, `claude`, `fal` |
 | `image` | `codex`, `fal`, `ark` |
 | `video` | `fal`, `apimodels`, `ark` |
 | `music` | `elevenlabs`, `fal` |
+| `upscale` | `fal` |
 | `sfx` | `elevenlabs`, `fal` |
 | `sprite` | `fal` |
 | `asset` | `ark` |
+| `call` | `fal` |
+
+`call` has no task plugin and no facade: it runs through the runner or `moku call`.

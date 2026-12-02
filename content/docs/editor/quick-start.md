@@ -43,6 +43,7 @@ plugin. The page starts the agent after the game started and sets `globalThis.ed
 | `--port`, `-p` | `3000` | Port on `127.0.0.1`. `0` picks a free port. |
 | `--no-hmr` | hot reload on | Serves the game without Bun hot reload. |
 | `--packed` | loose files | Serves `dist/assets` from `moku-game pack`. A big game loads faster. There is no keys watch, and new art shows only after the next pack. |
+| `--device SERIAL` | `ANDROID_SERIAL`, else none | The one Android phone this editor may reach by wire, as `adb devices` prints it. With neither, no phone by wire links. Connect in the Connect panel chooses one too. |
 | `--preload FILE` | none | A file Bun preloads in the serving process. Repeatable. Engine page only. |
 | `--serve-plugin FILE` | none | A Bun plugin the engine page bundles with, after the engine's hot plugin. Repeatable. Engine page only. |
 

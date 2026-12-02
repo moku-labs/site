@@ -22,7 +22,7 @@ order: 2
    $ bunx moku new hello
    ```
 
-3. **Declare what should exist.** Each item names a task and its input. `provider` is optional: without it the task's default provider runs.
+3. **Declare what should exist.** Each item names a task and its input. `provider` is optional: without it the first provider registered for the task runs.
 
    ```yaml file="hello.moku.yaml"
    version: 1

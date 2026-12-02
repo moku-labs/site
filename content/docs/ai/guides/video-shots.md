@@ -83,6 +83,7 @@ The full table with resolutions and reference limits is on the [fal page](/docs/
 | `seedance-2.5` | yes | yes | none | 0.473 |
 | `seedance-2.5-ref` | yes | no | 29 images, 10 audio, 10 video | 0.473 |
 | `minimax-h3-max-ref` | yes | no | 8 images, 3 audio, 3 video | 0.08 |
+| `gemini-omni-1.2-flash-ref` | yes | no | 9 images, 1 video of at most 3 s | 0.0819 |
 | `veo-3.1-fast` | yes | no | none | 0.10 |
 
 Two fields change a shot without a new model:
@@ -107,6 +108,18 @@ Two fields change a shot without a new model:
       seconds: 8
 ```
 
+## Upscale the final
+
+An [upscale](/docs/ai/plugins/upscale/) item takes the finished clip by `$ref`. `seconds` is the
+length of the source and sets the cost.
+
+```yaml file="ep01.moku.yaml"
+  - id: s01.final
+    task: upscale
+    provider: fal
+    input: { model: starlight-fast-2, video: { $ref: s01.h3 }, factor: 1.5, seconds: 5 }
+```
+
 ## The same shot from code
 
 The one-off facades are direct and not journaled: for scripts and experiments. `app.music.generate`
@@ -116,7 +129,7 @@ waits in process; `app.video.generate` submits and polls.
 import { writeFile } from "node:fs/promises";
 import { app } from "./app";
 
-console.log(app.fal.models("music")); // [{ id: "elevenlabs-music-v2.5", price: { usd: 0.8, per: "minute" } }, ...]
+console.log(app.fal.models("music")); // [{ id: "elevenlabs-music-v2.5", price: { usd: 0.6, per: "minute" } }, ...]
 
 const { usd } = app.video.estimate({ model: "minimax-h3", prompt: "push-in", seconds: 5 }, { provider: "fal" });
 console.log(usd); // 0.3
@@ -126,7 +139,7 @@ const track = await app.music.generate({
   model: "elevenlabs-music-v2.5",
   lengthMs: 60_000
 });
-await writeFile("teaser.mp3", track.audio); // [!note] 60 s at 0.80 per started minute: `track.costUsd` is 0.8.
+await writeFile("teaser.mp3", track.audio); // [!note] 60 s at 0.60 per started minute: `track.costUsd` is 0.6.
 ```
 
 A video from code takes a resolved file, the shape the runner hands a handler:

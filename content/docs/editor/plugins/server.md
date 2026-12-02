@@ -64,7 +64,7 @@ device port, `no_lan`, `not_owner` when device mode belongs to `moku-editor perf
 
 ## collector
 
-Device logs on the computer: one JSONL file per phone log, `adb reverse`, heat and system frames
+Device logs on the computer: one JSONL file per phone log, `adb reverse` for the chosen phone, heat and system frames
 while device mode is on, a wired phone's `telemetry` lines while it records, and the route of
 `perf mark`. On a dev server it is idle. It houses the summary and compare of
 `moku-editor perf`.
