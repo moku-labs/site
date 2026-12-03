@@ -57,8 +57,6 @@ Native renames nothing here. The config names the app, and the profile adds thre
 | `NSAppTransportSecurity` | `{ NSAllowsLocalNetworking: true }`, so `ws://` reaches a machine on the LAN. It replaces your own value, in this profile only. |
 | Web Inspector | `devtools` on the main window and on the `tauri` crate. |
 
-The package README marks this as verified on a simulator only so far.
-
 ## Dev
 
 The store build with the agent allowed. Native renames nothing. To get a separate test app, give the

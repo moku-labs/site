@@ -11,7 +11,7 @@ order: 25.5
 implements: `UpscaleRequest`, `UpscaleResult`, `UpscaleJobPoll` and `UpscaleHandler`. It exposes a
 small typed facade, `app.upscale.*`, for one-off upscaling, cost estimates and provider discovery.
 
-Providers that serve this task today:
+Providers that serve this task:
 
 | Provider | Plugin | Models |
 |---|---|---|

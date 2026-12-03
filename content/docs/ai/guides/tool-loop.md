@@ -12,7 +12,7 @@ tools, reads their results, and answers again, until a turn has no tool calls or
 the loop. It is a library function exported from `@moku-labs/ai`, not a plugin.
 
 It calls only `options.generate`, so it works with any prompt-gen provider that serves
-`messages` and `tools`. Today that is `fal` and `anthropic`. `openai`, `codex` and `claude`
+`messages` and `tools`. Those are `fal` and `anthropic`. `openai`, `codex` and `claude`
 refuse those fields with `PromptGenUnavailableError` `"unsupported"`, so the loop does not run on
 them.
 

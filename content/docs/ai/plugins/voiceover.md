@@ -14,7 +14,7 @@ facade, `app.voiceover.*`, for one-off generation, cost estimates and provider d
 The plugin talks to no AI service. Provider plugins register a handler with `registry` under the
 task `"voiceover"`. The facade resolves the handler by name and calls it.
 
-Providers that serve this task today:
+Providers that serve this task:
 
 | Provider | Plugin |
 |---|---|

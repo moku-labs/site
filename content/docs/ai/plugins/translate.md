@@ -14,7 +14,7 @@ facade, `app.translate.*`, for one-off translation, cost estimates and provider 
 The plugin talks to no AI service. Provider plugins register a handler with `registry` under the
 task `"translate"`. The facade resolves the handler by name and calls it.
 
-Providers that serve this task today:
+Providers that serve this task:
 
 | Provider | Plugin |
 |---|---|

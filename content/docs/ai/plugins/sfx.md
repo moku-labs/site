@@ -14,7 +14,7 @@ implements: `SfxRequest`, `SfxResult` and `SfxHandler`. It exposes a small typed
 The output is always mp3, `audio/mpeg`. The game engine accepts mp3 only, so a handler never
 returns another format and there is no transcoder. The runner exports each result as `<label>.mp3`.
 
-Providers that serve this task today:
+Providers that serve this task:
 
 | Provider | Plugin |
 |---|---|

@@ -13,10 +13,6 @@ reaches the same game through an MCP server.
 
 It is a dev dependency, not a runtime. Nothing of it ships in a release build.
 
-:::callout{tone="warn"}
-**Status: early.** The API can change between minor versions.
-:::
-
 ### Seven things it does
 
 - **[One registry, every surface](/docs/editor/how-it-works/).** A source or a command is declared

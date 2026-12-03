@@ -47,7 +47,7 @@ $ moku status --follow
 ## moku call
 
 `moku call` is made for scripts and agents. It runs one item of task `call` through the normal run
-path, so the journal, retries, lanes and the content cache apply. Today
+path, so the journal, retries, lanes and the content cache apply.
 [fal](/docs/ai/plugins/fal/#call) serves the task.
 
 ```sh terminal title="one endpoint"

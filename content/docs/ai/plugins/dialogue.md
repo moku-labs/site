@@ -15,7 +15,7 @@ A scene is several lines by several voices, spoken in one request, so the voices
 in one take. The result is the whole scene plus one file per line, so a game can play a line on its
 own. For one voice and one line use [voiceover](/docs/ai/plugins/voiceover/).
 
-Providers that serve this task today:
+Providers that serve this task:
 
 | Provider | Plugin |
 |---|---|

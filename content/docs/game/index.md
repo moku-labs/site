@@ -28,19 +28,6 @@ functions.
   Randomness is a saved `rng` stream. A lint rule refuses `Date.now` and `Math.random` in game logic.
 - **Data, not classes.** Animations, strings, styles, scenes and effects are frozen data.
 
-## Status
-
-Working, still young. The API may still change before the first stable release.
-
-| Milestone | What it added |
-|---|---|
-| V1 | The logic: `time`, `lifecycle`, `model`, `clock`, `flow`. A game plays to the end headless. |
-| V2 | The screen: a small ECS of its own, a lazy Pixi renderer, gestures, typed assets, scenes. |
-| V3 | The interface: animations, strings, MSDF text, screens in JSX, sound. |
-| V4 | Two doors for the editor: read a running game, drive a dev build. |
-| V5 | Particles, WGSL filters, sprite frames, the production asset pack, a text field, visual tests. |
-| V6 | `platform`: Back button, haptics, keep-awake. Filters on WebGL. The game as a Tauri app on iOS and Android. |
-
 Rendering is WebGPU first, with Pixi's WebGL fallback. A device with neither gets an "unsupported
 device" screen.
 
