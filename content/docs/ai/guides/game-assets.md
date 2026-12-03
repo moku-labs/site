@@ -41,6 +41,12 @@ items:
 - The `{nine=l,t,r,b}` hint stays in the file name. The game engine reads it there.
 :::
 
+## Voice lines
+
+A [dialogue](/docs/ai/plugins/dialogue/) item speaks a whole scene in one take and exports one file
+per line, so the game can play each line alone. `cast` and `locales` build it
+[once per language](/docs/ai/plugins/buildfile/#cast-and-locales).
+
 ## Run it into the game
 
 :::steps

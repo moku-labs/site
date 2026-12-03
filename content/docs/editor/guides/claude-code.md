@@ -20,9 +20,9 @@ door of the connected game.
    $ claude mcp add moku-editor -- bunx moku-editor mcp
    ```
 
-   A game with its own page names the file and the port: `claude mcp add moku-editor -- bunx moku-editor mcp web/index.html --port 3000`.
+   A game with its own page names the file: `claude mcp add moku-editor -- bunx moku-editor mcp web/index.html`. Pin no port: each checkout, a git worktree too, finds its own editor.
 
-2. **Or commit a project `.mcp.json`.** `bunx moku-editor mcp-config web/index.html --port 3000` prints it.
+2. **Or commit a project `.mcp.json`.** `bunx moku-editor mcp-config` prints it.
 
    ```json file=".mcp.json"
    {
@@ -30,7 +30,7 @@ door of the connected game.
        "moku-editor": {
          "type": "stdio",
          "command": "bunx",
-         "args": ["moku-editor", "mcp", "web/index.html", "--port", "3000"]
+         "args": ["moku-editor", "mcp"]
        }
      }
    }
@@ -45,8 +45,9 @@ door of the connected game.
 
 ## Which editor the bridge uses
 
-- **A running bin wins.** The bridge finds it through `.moku/editor.json` under `--root`, by default the working directory.
-- **No bin runs.** The bridge starts `moku-editor <html> --port <port>` itself. In a moku-game folder it starts the engine page.
+- **A running bin of this folder wins, on any port.** The bridge finds it through `.moku/editor.json` under `--root`, by default the working directory. It reads the file on every tool call, so an editor you start later, or restart on a new port, is found. A newer editor of the folder takes over.
+- **Another checkout is never reached.** A file that names another folder, such as a copied `.moku/`, is ignored. So is a dead process.
+- **No bin runs.** The bridge starts `moku-editor <html>` itself: on `--port` when given, else on the last port of this folder, else on a free port. In a moku-game folder it starts the engine page.
 - **Claude Code closes.** The bridge stops the bin it started. A bin you started yourself keeps running.
 
 ## The tools

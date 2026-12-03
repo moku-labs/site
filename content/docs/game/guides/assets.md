@@ -17,6 +17,7 @@ inside `assets/`.
 | `features/ui/assets/font-body.fnt` | `ui.font-body` | `ui` |
 | `features/episodes/ep01/assets/ward/room.png` | `ep01.ward.room` | `ep01`, a sub-feature's own |
 | `shared/assets/button/primary.png` with the layer `{ shared: "ui" }` | `ui.button.primary` | `ui` |
+| `features/board/assets/bow{max=56}.png` | `board.bow`: a size tag is not part of the key | `board` |
 
 Textures are `.png` or `.webp`, bitmap fonts `.fnt` with their page, sounds `.mp3` or `.m4a`. A
 sub-feature with resources gets its own bundle, named like its folder; a code-only one has none.
@@ -84,6 +85,9 @@ export const boardAssets = defineBundles({
 | `files` | | Globs of the files this bundle takes, `["chains/*.png"]`, so one folder splits into several bundles. |
 | `release` | `"budget"` | `"budget"` leaves only under the texture budget. `"leave"` also unloads it once no node, scene or feature on the stack holds it. |
 | `mipmaps` | off | `true` or globs: upload those textures with their full mip chain. Such a texture stays loose in a pack. |
+| `drawn` | off | Globs to the largest size a picture is drawn at, so the pack makes it smaller. See [Drawn size](#drawn-size). |
+| `astc` | off | `true` or globs: pictures that also ship as ASTC 4×4. See [ASTC](#astc). |
+| `astcAtlas` | off | `true`, or `{ except: globs }`: the bundle's `main` atlas pages also ship as ASTC 4×4. See [ASTC](#astc). |
 
 A scene names the bundle it needs, `bundle: "board"`, and more from the committed state with
 `bundles: ({ session }) => [session.episode]`. Every way into the scene waits for them.
@@ -115,6 +119,9 @@ export const loading = defineNode({
 
 `load(bundle)` is the plain form: it resolves when the bundle is loaded, or `undefined` without
 `assets`.
+
+On a splash, `ready([])` waits for the pipeline warm-up alone, so the first screen compiles nothing.
+In live mode every `ready` also waits for a window that is being built aside, at most 400 ms.
 
 ## The assets plugin
 
@@ -167,10 +174,89 @@ The same scan compiles them. A sub-feature's keys start with its name and go int
 `moku-game build` packs first, then copies the pack beside the page with `manifest.json` next to
 `index.html`. `--no-cache` packs cold. The pack needs the optional peer `sharp`.
 
+- **Trim.** A texture that is not a nine-slice is cut to its visible pixels. It keeps its size and place.
+- **Identical pictures.** Two keys of one bundle with the same pixels share one frame. The same file
+  under two keys is named in a note.
+- **Large pictures** and marked ones (`mipmaps`, `astc`) stay files of their own.
+
+### Drawn size
+
+A picture drawn smaller than its file can be packed at the size it is drawn at. Every texture still
+answers its source size, so screens, nine-slice borders and hit boxes do not change, and `moku-game dev`
+serves the sources.
+
+| Where | What |
+|---|---|
+| `drawn: { "items/*.png": 128 }` in `defineBundles` | At most 128 units on the longer side. The first glob that matches wins. |
+| `drawn: { "panels/frame.png": { perUnit: 4 } }` | 4 source px a unit, for a picture drawn at its own size. |
+| `bow{max=56}.png` | The same as `drawn: 56`, in the file name. It wins over the glob. |
+| `assets: { density: 3 }` in `config.ts` | Canvas px a unit the pack is made for. Without it nothing is shrunk. |
+
+`moku-game sizes` reads the visual baselines and prints a `drawn` block per bundle to paste. A dev build
+warns once per key when a picture is drawn more than 5 % larger than its `drawn`. Particles are never
+shrunk.
+
+**Two sizes of one picture.** A picture drawn small on the board and large in its window declares a
+pair, `drawn: { "items/*.png": [42, 128] }` or `bow{max=42,128}.png`, and keeps one key. The pack writes
+the large copies into a generated bundle, `<bundle>@large`. The renderer picks the copy by the size the
+view is drawn at; `detail="large"` on `image` or `icon` forces it. A window opens with the small copy
+and sharpens when the bundle lands.
+
+```ts file="features/items/scene.ts" check
+import { defineGame } from "@moku-labs/game";
+
+const { defineBundles, defineScene } = defineGame<{
+  player: { coins: number };
+  session: { window?: string };
+  assets: string;
+  bundles: "items" | "items@large";
+  strings: Record<string, unknown>;
+}>();
+
+export const itemAssets = defineBundles({
+  items: { tier: "scene", drawn: { "items/*.png": [42, 128], "panels/frame.png": { perUnit: 4 } }, astc: ["art/**"] }
+});
+
+export const itemScene = defineScene("items", {
+  bundle: "items",
+  bundles: ({ session }) => (session.window === undefined ? [] : ["items@large"]), // [!note] Named by the scene: the window does not wait for the large copies.
+  layers: { cells: {}, window: {} },
+  projections: []
+});
+```
+
+### ASTC
+
+A picture marked by `astc` gets a WebP and a KTX2 with ASTC 4×4 blocks, a quarter of the GPU memory. A
+device that draws ASTC under WebGPU loads the KTX2, every other one the WebP. The pack needs ARM
+`astcenc` on `PATH`. `--no-astc` on `pack` and `build` writes WebP only. Mark large art: a marked
+picture leaves its atlas page. A picture with two sizes cannot be marked, and a nine-slice cannot have
+two sizes: both fail the scan.
+
+`astcAtlas` does the same for a bundle's `main` atlas pages, and the pictures stay in their atlas. The
+pictures in `except` go to pages of their own, never compressed, as do fx pages, fonts and loose pictures.
+`<bundle>@large` follows its bundle. With `--no-astc` the bundle packs as if the option were absent. The
+pack compares every frame with its WebP and warns about the worse ones; it never stops.
+
+```ts file="features/album/assets.ts" check
+import { defineBundles } from "@moku-labs/game";
+
+export const bundles = defineBundles({
+  visitors: { tier: "lazy", astcAtlas: true },
+  album: { tier: "scene", astcAtlas: { except: ["kit/star-*.png"] } }
+});
+```
+
+`moku-game astc` shows which pages are worth it: a row per main page of the game and, for a page that
+does not pass, the `except` that makes it pass. It writes no pack. `--astc-edge <n>` sets the limit on how
+much worse an edge may be. `--astc-try <page ids|passing>` on `pack` and on debug builds compresses pages
+for a trial without touching the game; a release or store build refuses it.
+
 A game without `config.ts` runs the scanner through its own bin, `moku-game-assets`, with the same
-flags: `--root`, `--keys`, `--manifest`, `--layer`, `--check`, `--pack <dir>`.
+flags: `--root`, `--keys`, `--manifest`, `--layer`, `--check`, `--pack <dir>`, `--density <n>`, `--no-astc`, `--astc-try`, `--astc-edge <n>`, `--astc-report`.
 
 :::gotchas
+- **Do not list `<bundle>@large` in a node's own bundles.** The node would wait for it before it is entered. Name it in the scene's `bundles`, or start `app.assets.load` without awaiting it.
 - **Copy the font, do not reference it.** The scanner reads keys only from the `assets/` of every feature owner and of the layers.
 - **A new or renamed asset file reloads the dev page.** A file saved with new bytes swaps in place; see [Hot swap](/docs/game/guides/hot-swap/).
 - **A changed layer in `config.ts` needs a restart** of `moku-game dev`. The config is read once, at start.

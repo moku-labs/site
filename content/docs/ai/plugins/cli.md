@@ -1,6 +1,6 @@
 ---
 title: cli
-description: "The moku bin: seven commands, the project config and an exit-code contract."
+description: "The moku bin: eight commands, the project config and an exit-code contract."
 section: Pipeline
 order: 14
 ---
@@ -21,6 +21,7 @@ The package ships the `moku` bin. It loads the project config, calls `createApp`
 | `moku export [runId]` | Copies a run's artifacts to named files. Default: the newest run. |
 | `moku status [runId]` | One snapshot, or a poll each second. Safe from a second process. |
 | `moku compose "<prompt>"` | Generates a build file. |
+| `moku call <endpoint>` | Runs one provider endpoint and prints one JSON line. See [moku call](#moku-call). |
 
 | Flag | On | Description |
 |---|---|---|
@@ -31,6 +32,8 @@ The package ships the `moku` bin. It loads the project config, calls `createApp`
 | `--follow` | `status` | Polls until the run ends. |
 | `--emit build\|script` | `compose` | The output format. Default `build`. |
 | `--out <path>` | `compose` | The file to write. Default: stdout. |
+| `--input <json \| @file \| ->` | `call` | Required. The endpoint's body, a JSON object: inline, from a file or from stdin. |
+| `--out <file>` | `call` | Writes the answer to this file. stdout then has `out`, not `result`. |
 | `--config <path>` | all | The project config to load. |
 
 ```sh terminal title="a session"
@@ -40,6 +43,40 @@ $ moku estimate
 $ moku run --max-cost 5 --out assets/audio
 $ moku status --follow
 ```
+
+## moku call
+
+`moku call` is made for scripts and agents. It runs one item of task `call` through the normal run
+path, so the journal, retries, lanes and the content cache apply. Today
+[fal](/docs/ai/plugins/fal/#call) serves the task.
+
+```sh terminal title="one endpoint"
+$ moku call fal-ai/sam-3/image --input '{"image_url":{"$file":"plates/s03.png"},"prompt":"wall"}'
+$ moku call fal-ai/sam-3/video-rle --input @clips/s03.json --out mask/s03.json
+```
+
+A local file in the input is `{"$file": "<path>"}`, relative to the working directory. stdout is one
+JSON line, the type `Cli.CallOutput`. Everything else goes to stderr.
+
+| Line | When |
+|---|---|
+| `{ ok: true, endpoint, costUsd, reused, runId, result }` | Done. `out` replaces `result` with `--out`. |
+| `{ ok: false, endpoint, costUsd: 0, runId, error: { class, message } }` | Anything else. `runId` is `null` when no run started. |
+
+The same endpoint with the same input and file bytes is answered from the cache: `reused` is true
+and `costUsd` is 0. After a pause, run the same command again. A submitted job is adopted, not paid twice.
+
+| Exit | `error.class` | When |
+|---|---|---|
+| `0` | | Done. |
+| `1` | the item's error class, `content-policy` or `run` | The item failed or was flagged, or the run failed before the item ran. |
+| `3` | `usage` | A bad argument or `--input`. An unknown flag exits 3 with no JSON line. |
+| `4` | `paused` | Ctrl-C. |
+
+:::callout
+`call` replaces the log sinks of the process: warnings and errors go to stderr, info and debug are
+dropped. This matters to a long-lived host that calls `dispatch(["call", …])`.
+:::
 
 ## Exit codes
 

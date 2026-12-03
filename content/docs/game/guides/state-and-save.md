@@ -150,6 +150,13 @@ it("restores the coins of a bookmark", async () => {
 - After a restore the picture is the one of the restored state: views stand on their rest pose and
   every ui root is built again.
 
+## Move a save between devices
+
+The doors `game.saveExport` and `game.saveImport` carry a tester's progress. The export is
+`{ player, session, rng, version }`; `version` is the schema version it was written with. The import
+runs the migrations from that version, and refuses a newer save or a missing step: the game stays
+where it stood. A save with no `version` is read as this build's. See [Doors](/docs/game/guides/doors/).
+
 ## Scenarios
 
 A scenario is a prepared save. `tests/scenarios/<name>.ts` default-exports a `Scenario<Player>`:

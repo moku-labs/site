@@ -197,7 +197,8 @@ Each plugin's types come as a namespace:
 
 The only export is `default`: the engine's `PageAgent`. The engine calls it after the game app
 started, on the dev page (`moku-game dev`) and on a debug build. It starts the agent core with
-bridge and capture and sets `globalThis.editor`.
+bridge and capture and sets `globalThis.editor`. On a debug build the recorder runs from launch; on
+the dev page it records only when asked.
 
 | It takes | Meaning |
 |---|---|

@@ -23,7 +23,9 @@ why they play: `"mount"` when the view comes or goes with its screen, `"change"`
 
 **When a system runs.** A system runs once a frame in its phase (`input`, `animate`, `layout` or
 `sync`). It is skipped while a term of its query has no entity. With `scenes: [...]` it runs only
-while one of those scenes is mounted or leaving.
+while one of those scenes is mounted or leaving. `ctx.entered` is true on the first run after such a
+scene was entered, a quick return included: the place to start a looping sound again. A system's
+query does not see a scene that is being built aside.
 
 **Resources.** `resource(name, defaults)` clones plain JSON defaults into every world.
 `resource(name, () => value)` calls the factory once per world, so the value may hold a `Map`. The
@@ -78,9 +80,9 @@ Mounted at `app.world`, reachable with `ctx.require(worldPlugin)`.
 | `projection.causeOf` | `(entity) => "mount" \| "change" \| "discard" \| undefined` | How a view came, or how it is leaving. |
 | `projection.feed` | `(name: string, sw: SceneSwitch) => void` | Hands a projection the scene switch its `from` reads as its third argument. |
 
-Also on `projection`: `hold`, `show`, `mute`, `lift`, `membershipVersion`, `motionsOf`, `restOf`,
+Also on `projection`: `hold`, `show`, `mute`, `lift`, `membershipVersion`, `motionsOf`, `motionIdsOf`, `restOf`,
 `setDriver`, `viewOf`, `setRest`, `registerKey`, `onConverged`, `rerunAll`, and the scene build
-`build`, `built`, `commit`, `discard`, `left`, `isBuilding`, `onBuild`, `adopt`. Plugins above
+`build`, `built`, `commit`, `discard`, `left`, `isBuilding`, `building`, `waiting`, `onBuild`, `adopt`. Plugins above
 `world` use them; a game rarely does. `app.world.systemTimes()` gives the time of each system in an
 agent build.
 
@@ -93,7 +95,9 @@ engine's `Layer`, `Order`, `Exiting`, `Tree`, `Now`. `defineGame` returns a `pro
 
 A projection spec: `name`, `layer`, `lift?`, `from(player, session, sw?)`, `key(item)`,
 `view(item)`, the motion hooks `enter`, `exit`, `change` and `loop`, and `initialOnly`: fields the
-view gives once, at birth, and another writer owns after that.
+view gives once, at birth, and another writer owns after that. A pair may take a predicate, asked at
+birth, to cover only some views:
+`[[Transform, ["rotation"], part => part.role === "hand"]]`.
 
 ## Events
 

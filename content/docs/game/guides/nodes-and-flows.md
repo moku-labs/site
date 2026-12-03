@@ -151,6 +151,26 @@ export const confirmReset = defineNode({
 result is typed, so comparing it with an intent the component does not declare is a compile error.
 See [Screens](/docs/game/guides/screens/).
 
+A popup the body did not wait for closes when the body returns. `fx.cancel(promise)` ends one while the
+node goes on: the popup unmounts, its gate shuts, the promise resolves `undefined`.
+
+```ts file="nodes/open-board.ts" check
+import { type } from "@moku-labs/game";
+import { defineNode } from "../state";
+
+export const openBoard = defineNode({
+  outcomes: { ready: type(), back: type() },
+  run: async ({ fx, out }) => {
+    const shown = fx({ kind: "popup", payload: { name: "loading" }, answers: ["back"] });
+    const first = await Promise.race([shown.then(() => "back" as const), fx({ kind: "load", payload: "board" })]);
+
+    if (first === "back") return out.back();
+    fx.cancel(shown); // [!note] `true` when it was an open effect of this node. A settled one, a guide or a `.then` promise answers `false`.
+    return out.ready();
+  }
+});
+```
+
 ## The inbox: world events
 
 `app.flow.inbox.post({ type, payload? })` queues a world event, one entry per type. It is delivered
@@ -206,7 +226,7 @@ The compiler checks the edge table. `flow.run()` checks the rest:
 
 :::gotchas
 - **`defineNode` and `defineFlow` come from the kit.** `import { defineNode } from "@moku-labs/game"` does not exist.
-- **No `setTimeout` in a node.** Store the due moment in `player`, `await fx(schedule(moment))`, and wait for `elapsed` at a rest node with `inbox: ["elapsed"]`.
+- **No `setTimeout` in a node.** Store the due moment in `player`, `await fx(schedule(moment))`, and wait for `elapsed` at a rest node with `inbox: ["elapsed"]`. `await fx(schedule())` cancels it.
 - **State is plain JSON.** No class, no `Map`, no `Date`, no `undefined` values in the trees.
 - **A node never calls the app.** Not `app.model`, not `app.clock`, not `app.time`. Everything outside the logic goes through `fx`.
 - **Keep rules pure.** `(state, input, tables) => result`: the node calls the rule and writes the result into the draft.

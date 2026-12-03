@@ -40,7 +40,7 @@ Creates the app with every plugin. It is synchronous. Providers register their h
 | `require(plugin)`, `has(name)` | Finds a plugin. |
 | `log`, `env`, `journal`, `store`, `limits` | The core plugins. |
 | `registry`, `buildfile`, `runner`, `compose`, `cli` | The pipeline. |
-| `voiceover`, `translate`, `promptGen`, `image`, `video`, `music`, `sfx`, `sprite`, `asset` | The task facades. |
+| `voiceover`, `dialogue`, `translate`, `promptGen`, `image`, `video`, `music`, `upscale`, `sfx`, `sprite`, `asset` | The task facades. |
 | `elevenlabs`, `openai`, `anthropic`, `codex`, `claude`, `fal`, `apimodels`, `ark` | The providers. |
 
 `journal`, `store` and `limits` read `pluginConfigs` like any other plugin.
@@ -90,7 +90,7 @@ Pass these to `ctx.require(...)` and to `depends`.
 |---|---|
 | Core | `journalPlugin`, `storePlugin`, `limitsPlugin` |
 | Pipeline | `registryPlugin`, `buildfilePlugin`, `runnerPlugin`, `composePlugin`, `cliPlugin` |
-| Tasks | `voiceoverPlugin`, `translatePlugin`, `promptGenPlugin`, `imagePlugin`, `videoPlugin`, `musicPlugin`, `sfxPlugin`, `spritePlugin`, `assetPlugin` |
+| Tasks | `voiceoverPlugin`, `dialoguePlugin`, `translatePlugin`, `promptGenPlugin`, `imagePlugin`, `videoPlugin`, `musicPlugin`, `upscalePlugin`, `sfxPlugin`, `spritePlugin`, `assetPlugin` |
 | Providers | `elevenlabsPlugin`, `openaiPlugin`, `anthropicPlugin`, `codexPlugin`, `claudePlugin`, `falPlugin`, `apimodelsPlugin`, `arkPlugin` |
 
 ## Tool loop
@@ -131,13 +131,14 @@ Each plugin's types are one namespace: `Runner.RunResult`, `Voiceover.VoiceoverH
 |---|---|
 | Core | `Journal`, `Store`, `Limits` |
 | Pipeline | `Buildfile`, `Runner`, `Compose`, `Cli` |
-| Tasks | `Voiceover`, `Translate`, `PromptGen`, `Image`, `Video`, `Music`, `Sfx`, `Sprite`, `Asset` |
+| Tasks | `Voiceover`, `Dialogue`, `Translate`, `PromptGen`, `Image`, `Video`, `Music`, `Upscale`, `Sfx`, `Sprite`, `Asset` |
 | Providers | `Elevenlabs`, `Openai`, `Anthropic`, `Codex`, `Claude`, `Fal`, `Apimodels`, `Ark` |
 
 ## Error namespaces
 
 Each provider's error classes are one namespace. Most have `RetryableProviderError`,
-`TerminalProviderError` and `FlaggedProviderError`. `CodexErrors` and `ClaudeErrors` have no flagged class.
+`TerminalProviderError` and `FlaggedProviderError`. `CodexErrors` and `ClaudeErrors` have no flagged class. `ElevenlabsErrors` adds
+`LocalFailureError`, and `FalErrors` adds `RegionBlockedError`, a retryable error.
 
 | Namespace | Provider |
 |---|---|

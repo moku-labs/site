@@ -8,7 +8,7 @@ order: 52
 ## How it fits together
 
 A provider is a plugin that registers a handler in `onInit`. The handler has `estimate` and
-`execute`. The runner hands it the item's `input` spread flat, plus `params`. The same shape makes a
+`execute`, or `submit` and `poll` for a long job. The runner hands it the item's `input` spread flat, plus `params`. The same shape makes a
 new task: pick a task name and register it.
 
 ## A new task with its own provider
@@ -31,7 +31,7 @@ export const shoutPlugin = createPlugin("shout", {
     ctx.require(registryPlugin).register("shout", "acme", {
       estimate: (request: ShoutRequest) => ({ usd: request.text.length * 0.01 }), // [!note] The gate and `moku estimate` call this. It must not touch the network.
       execute: async (request: ShoutRequest) => ({
-        body: new TextEncoder().encode(request.text.toUpperCase()), // [!note] Return `body`, `audio`, `image`, `video` or `text`. The runner stores it.
+        body: new TextEncoder().encode(request.text.toUpperCase()), // [!note] Return `body`, `audio`, `image`, `video` or `text`. The runner stores it. For several files, return `outputs` too.
         mimeType: "text/plain", // [!note] The export takes the file extension from this.
         costUsd: request.text.length * 0.01
       })

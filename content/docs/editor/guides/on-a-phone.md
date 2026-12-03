@@ -9,7 +9,7 @@ order: 14
 
 A frame rate measured in a desktop browser says little about a phone. A **debug build** puts the
 editor's agent into the game the phone runs, with no dev server. The overlay shows the frames, the
-device keeps a log once someone records, and the computer links the phone in one of two ways:
+device keeps a log from launch, and the computer links the phone in one of two ways:
 
 - **Connect device** in the Render workspace of the dev tools page. See [The Render workspace](/docs/editor/guides/render-workspace/).
 - **`moku-editor perf`**, which pairs the phone, keeps its logs and serves a tools page with the phone as its source.
@@ -34,6 +34,7 @@ $ bunx moku-game build --debug
 $ bunx moku-game build --debug --editor <computer-ip>:47600
 $ bunx moku-game build --debug=read
 $ bunx moku-game native build android --debug
+$ bunx moku-game native build ios --debug --editor <computer-ip>:47600
 ```
 
 The engine builds the release page plus the editor's page agent, `@moku-labs/editor/agent/page`,
@@ -47,7 +48,7 @@ and the game's `.dev` modules. The agent starts after the game, behind the inlin
 | `__MOKU_GAME_CONTROL__` | `true` | `true` | `false` | `false` |
 | Commands the page runs | every one | every one | `read` and `cosmetic` | none: no agent |
 
-- **`--editor host:port`** is where the bridge dials. The default `127.0.0.1:47600` is what `adb reverse` maps to the computer. An address picked on the overlay's Link tab is remembered on the phone and wins over the build's.
+- **`--editor host:port`** is where the bridge dials. The default `127.0.0.1:47600` is what `adb reverse` maps to the computer. An address picked on the overlay's Link tab is remembered on the phone and wins over the build's, until a build with another address is installed: that build dials its own first.
 - **`__MOKU_GAME_EDITOR__ = "off"`** is a store-signed test build with no editor link. The overlay and the commands keep working.
 - **A native debug build** is a second Android app, `<appId>.debug`, installed beside the store app.
 - **A refused command** is greyed on the overlay. A run answers -32009 `read_only`. `game.capture` is a `read` command, so screenshots work on every debug build.
@@ -81,7 +82,10 @@ graph's budget line follows each frame's own rate. For an A/B run, force a rate 
 
 ## The log
 
-Nothing is recorded until someone starts it: the Record tab on the phone, Record in Render, or
+A debug build records from launch, so a crash before anyone taps Record still leaves a log. It waits
+on the phone within `recorder.keepMb` and ships once the phone pairs. A release build never records.
+
+On the dev page nothing is recorded until someone starts it: the Record tab on the phone, Record in Render, or
 an agent through MCP. `editor.record { on?, label?, mark? }` starts, stops and marks, and answers
 `{ on, file, startedBy, marked }`.
 
@@ -91,7 +95,7 @@ an agent through MCP. `editor.record { on?, label?, mark? }` starts, stops and m
 | `{ by: "editor" }` | Record on the tools page |
 | `{ by: "agent", name: "Claude Code" }` | An MCP client; the hub stamps its name |
 | `"code"` | The game's own code |
-| `"auto"` | A game that sets `recorder.autoStart` to `"device"` or `true` |
+| `"auto"` | A debug build's log from launch, or a game that sets `recorder.autoStart` |
 
 A log is JSONL, one file per run: `perf-<yyyymmdd>-<hhmm>-<model>.jsonl`. On the phone it goes
 to OPFS when the page has it, else to memory, bounded by `recorder.keepMb`. While the phone is
@@ -101,10 +105,11 @@ and `recorder` events.
 
 ## `moku-editor perf`
 
-Run it in the game folder, with the phone on USB or on the same Wi-Fi:
+Run it in the game folder, with the phone on USB, named by `--device`, or on the same Wi-Fi, with
+`--lan`:
 
 ```sh terminal
-$ bunx moku-editor perf --lan
+$ bunx moku-editor perf --device R5CX30ABCDE --lan
 ```
 
 It prints a panel with five rows: **Phones** (the wired listener), **LAN** (the address a phone
@@ -113,14 +118,16 @@ pairs on), **Tools** (`http://127.0.0.1:47600/__editor/#render`), **Logs** (`.mo
 
 | Switch | Default | Plugin field it sets |
 |---|---|---|
+| `--device` | `ANDROID_SERIAL`, else none | `collector.device`: the one phone by wire that gets `adb reverse` |
 | `--lan` | off | `hub.deviceLan`: also listen on the computer's LAN address |
 | `--port`, `-p` | `47600` | `hub.devicePort` |
 | `--out`, `-o` | `.moku/perf` | `collector.out` |
 | `--every` | `10` | `collector.everyS`: seconds between two adb readings of heat and system frames |
 | `--no-ui` | tools page on | `pages.toolsPage: false` |
 
-- **Over adb**, every 2 s the collector runs `adb devices` and `adb reverse` for every ready phone, so a phone plugged in later is reached without a restart.
+- **Over adb**, every 2 s the collector runs `adb devices` and `adb reverse` for the chosen phone, so it is reached when plugged in later without a restart. Every other phone is left alone. With neither `--device` nor `ANDROID_SERIAL` no phone links by wire.
 - **Over the LAN**, a phone shows a four-digit code. Type it in the terminal; Enter refuses.
+- **The tools page** names the linked phone in its game frame, because this computer serves no game.
 - **Live lines** show one block per phone log: the screen, the rate, fps, p90, GPU ms, spikes and heat. A STALE line warns once when the phone's engine differs from the computer's: rebuild the game so the logs match.
 - **The files** are one JSONL file per phone log in `.moku/perf/`. Ctrl+C stops device mode, writes the files and prints the summary of each log.
 
@@ -138,6 +145,18 @@ per screen and rate:
 |-------------|------|--------|-----|-----|-----|-----|--------------------|--------|---------------------|------|
 | garden/boss |  120 |  57600 |   9 |  12 |  25 | 4.8 | 9 (js 5, upload 4) |    6.2 |         96 / 32 / 6 |  151 |
 | garden/boss |   60 |  15000 |  17 |  19 |  45 | 6.1 | 7 (upload 6, js 1) |    6.2 |         96 / 32 / 6 |  151 |
+```
+
+A log of an engine with the first-launch trace adds the boot block: the time of each phase after the
+page started, the fetched files, the bundle loads and the texture uploads, the slowest first.
+
+```text
+Boot 1: page 0 · engine-start 180 ms · assets-ready 1 240 ms · first-scene-frame 1 610 ms · first-input 2 050 ms
+Files: 42 (31 at boot, 12 from cache) · 18.4 MB · fetch 3 200 ms
+  garden.bg 310 + 5 ms · 4.0 MB · network
+Loads: boot 1 100 ms (31 files, 12.1 MB) · ui 410 ms (11 files, 6.3 MB)
+Uploads: 57 (40 at boot) · 96.0 MB · 820 ms · 8 lost
+  garden.bg 48 ms · 16.0 MB · 2048×2048 astc-4x4-unorm
 ```
 
 `perf compare` puts two logs side by side, with ▲ at 10 % worse or more and ▼ at 10 % better or
@@ -160,11 +179,12 @@ more. The exit code stays 0; a closing warning counts the screens that got worse
 | A native share sheet | Share downloads the file. |
 | `adb` on the computer | No USB link, no heat and system frames, no wired telemetry. A LAN phone pairs and logs as usual. |
 | WebView debugging in the build | No CDP: the phone's JS heap reads not available. GPU, CPU and memory still read over adb. |
-| An iPhone or iPad | No iOS debug build yet: nothing to link. |
+| An iPhone or iPad | No wire. It links on the network only, with the address typed on the overlay's Link tab. No GPU timer and no JS heap. |
 
 :::gotchas
+- **A phone by wire is always your choice.** Name it with `--device`, or press Connect on it. A scenario, a restore or a reset never reaches a phone nobody chose.
 - **A release build has no agent.** Use `build --debug` for the phone tools.
-- **Nothing records by itself.** `recorder.autoStart` is `false` unless the game opts in.
+- **A debug build records by itself, a dev page does not.** `recorder.autoStart` is `false` by default; the page agent passes `"device"`.
 - **A log over 32 MiB is refused for the native share.** Pull it with `moku-editor perf` over adb instead.
 - **`.moku/perf.json` holds the hub token while perf runs.** Keep `.moku/` in `.gitignore`.
 :::

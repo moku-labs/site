@@ -24,12 +24,18 @@ gets its own bundles, named like its folder. `moku-game keys` writes the typed k
 **Bundles.** A feature's `assets.ts` describes its bundles with `defineBundles`.
 `release: "leave"` also unloads the bundle at the next rest once nothing holds it. The default,
 `"budget"`, leaves only under the texture budget. `mipmaps` uploads textures with their full
-chain.
+chain, `drawn` packs a picture at the size it is drawn at, and `astc` also ships it as ASTC. The
+budget counts a picture at the size it was uploaded with.
+
+A bundle a view draws now is never evicted or released, and neither is one a rest waits on with
+`ready`.
 
 **Effects.** `load(bundle)` loads and resolves `Assets.LoadResult | undefined`. `ready(bundle)`
 lets a node rest on a load and stay answerable: it resolves `true` when everything is loaded and
 warmed, otherwise starts the warm, resolves `false`, and posts `{ type: "ready" }` into the
-inbox once all of it settled. Headless every bundle counts as loaded.
+inbox once all of it settled. Live, it also waits for a window that is being built (at most 400 ms) and
+for the pipeline warm-up of the [renderer](/docs/game/plugins/renderer/), so a splash that rests on
+`ready([])` ends when the first screen can draw. The event goes only to the rest the ask leads to. Headless every bundle counts as loaded.
 
 The asset tools (scanner, packer, string compiler) are the `@moku-labs/game/assets` entry. See
 [Assets](/docs/game/guides/assets/).
@@ -89,7 +95,7 @@ import { createApp, defineBundles, defineGame, screen, type } from "@moku-labs/g
 
 // features/ep01/assets.ts: how the bundle of the feature loads and leaves.
 export const bundles = defineBundles({
-  ep01: { tier: "feature", release: "leave", mipmaps: ["items/**"] }
+  ep01: { tier: "feature", release: "leave", mipmaps: ["items/**"], drawn: { "props/*.png": 128 }, astc: ["art/**"] }
 });
 
 const { defineNode, ready } = defineGame<{
@@ -116,6 +122,7 @@ app.assets.usage().textureMb;
 
 :::gotchas
 - **Compare `ready` with `=== false`.** It resolves `undefined` without `assets`, as in `game.headless()`.
+- **The second size is a bundle of its own.** A picture with two drawn sizes has its large copy in `<bundle>@large`. It is drawn only while the game names that bundle.
 - **A bundle the scene does not name is not warmed.** Name it in the scene's `bundles`, or call `app.assets.warm`.
 - **A node pins its bundle.** `release: "leave"` waits until no node of the feature is on the stack.
 :::

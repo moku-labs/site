@@ -225,6 +225,7 @@ None.
 
 ## Related
 
+- [upscale](/docs/ai/plugins/upscale/): a finished clip at a higher resolution.
 - [asset](/docs/ai/plugins/asset/): register a face before a video item uses it.
 - [runner](/docs/ai/plugins/runner/): the durable path for the same handlers.
 - [fal](/docs/ai/plugins/fal/), [apimodels](/docs/ai/plugins/apimodels/), [ark](/docs/ai/plugins/ark/): the providers.

@@ -32,11 +32,11 @@ A navigation takes the first path that works:
 |---|---|---|
 | Data | `router.mode()` is not `"ssg"` and `data` is composed, or the route is client-only in `spa` mode | `router.match` → `data.at(path)` → the route's `render` into the swap region → islands re-mounted → title set |
 | HTML-over-fetch | the data path is not available or fails | fetch the page, replace `swapSelector`, copy the head |
-| Full load | the fetch fails | `location.href` |
+| Full load | the fetch fails, or the data path's `render` throws | `location.href` |
 
 The Navigation API is used where the browser has it, the History API otherwise. Clicks with a
 modifier key, `target="_blank"`, other origins and links to static files are left to the
-browser. Scroll positions are saved per page in `sessionStorage` and restored on back and
+browser, and so is a reload. Scroll positions are saved per page in `sessionStorage` and restored on back and
 forward. The progress bar waits 150 ms before it shows.
 
 ## Config
@@ -46,10 +46,11 @@ forward. The progress bar waits 150 ms before it shows.
 | Option | Type | Default | Description |
 |---|---|---|---|
 | `swapSelector` | `string` | `"main > section"` | The region replaced on navigation. Must be a valid CSS selector. |
-| `viewTransitions` | `boolean \| TransitionMode` | `false` | `true` is `"crossfade"`, `false` is `"none"`. Modes: `"none"`, `"crossfade"`, `"slide"`, `"morph"`. A route's `.transition()` overrides it. |
+| `viewTransitions` | `boolean \| TransitionMode` | `false` | `true` is `"crossfade"`, `false` is `"none"`. Modes: `"none"`, `"crossfade"`, `"slide"`, `"morph"`. A route's `.transition()` overrides it. One transition runs at a time: a navigation skips the one before it. |
 | `scrollRestoration` | `"top" \| "preserve"` | `"top"` | Scroll after a forward navigation. A route's `.scroll()` overrides it. Back and forward always restore. |
 | `progressBar` | `boolean` | `true` | The top progress bar. |
 | `islands` | `IslandDef[]` | `[]` | Islands registered while `createApp` runs. |
+| `prefetch` | `false \| "intent" \| "visible"` | `false` | Loads a linked page before the tap. See [Prefetch](/docs/web/guides/spa/#prefetch). |
 
 ## API
 
@@ -61,6 +62,7 @@ Mounted at `app.spa`, reachable with `ctx.require(spaPlugin)`. Every method is a
 | `register` | `(island: IslandDef) => void` | Registers an island. A second island with the same name replaces the first and logs `spa:island-collision`. |
 | `navigate` | `(path: string, options?: { scroll?, replace? }) => void` | Navigates through the swap pipeline. `replace: true` replaces the history entry. |
 | `hardNavigate` | `(url: string) => void` | A real page load, for a boundary the SPA cannot swap: another layout, the auth split. |
+| `updateUrl` | `(path: string) => void` | Moves the address to another path of the same route, with no navigation. Throws for a path of another route. |
 | `current` | `() => string` | The current `pathname + search`. `""` on Node. |
 | `island` | `<T>(name: string) => T \| undefined` | Another island's `api`, or `undefined`. |
 
@@ -75,6 +77,7 @@ The module-scope `navigate(path, options?)` and `hardNavigate(url)` from
 |---|---|---|
 | `spa:navigate` | `{ from: string; to: string }` | A navigation was intercepted and starts. |
 | `spa:navigated` | `{ url: string }` | The swap finished and the new URL is active. |
+| `spa:url` | `{ url: string }` | `updateUrl` moved the address within the current route. |
 | `spa:island-mount` | `{ name: string; el: Element }` | An island attached to an element. |
 | `spa:island-unmount` | `{ name: string; el: Element }` | An island detached from an element. |
 
@@ -130,6 +133,7 @@ console.log(app.spa.current());
 - **One app per page.** The teardown handles live at module scope. Two apps in one page share them.
 - **`swapSelector` must match your layout.** A selector that matches nothing makes every navigation a full load. A syntax error throws `[web] spa.swapSelector is not a valid CSS selector` when the browser app is created; Node has no DOM to check it.
 - **The layout is not re-applied.** On navigation only the swap region changes. `.layout()` runs at build only.
+- **A failed render chunk reloads the page once.** The Preact render code is a lazy chunk. When it fails to load, the error is logged as `spa:render-chunk` and the page reloads, at once or when the browser is back online. A later failure in the same tab only logs.
 - **`load` does not run on the client.** The data path uses the JSON the build saved. A client-only route in `spa` mode renders with `ctx.data = {}`.
 - **Use `@moku-labs/web/browser` for the client.** Its import graph has no Node module.
 :::

@@ -113,11 +113,13 @@ Every hook, `render`, `state`, event handler and `api` gets the same `ctx`.
 | `params`, `meta`, `locale` | The matched route's params, `.meta()` bag and locale. |
 | `url(name, params?)` | A link, same output as `app.router.toUrl`. |
 | `navigate(path, options?)` | SPA navigation, no `app` needed. `options = { scroll?, replace? }`. |
+| `updateUrl(path)` | Moves the address within the same route, with no navigation. |
 | `state` | The live state. `undefined` for a hooks-only island. |
 | `set(patch)` | Merge a patch, or `prev => patch`, and schedule one render. |
 | `flush()` | Render now. Mostly for tests. |
 | `cleanup(dispose)` | Run on destroy, last in first out: timers, subscriptions, global listeners. |
 | `island<T>(name)` | Another island's `api`, or `undefined`. |
+| `require(plugin)` | The API of any plugin registered in the app, typed by the plugin. |
 
 ## Lifecycle hooks
 
@@ -160,6 +162,26 @@ export const share = createIsland("share", {
       const likes = ctx.island<LikeApi>("like-button")?.count() ?? 0; // [!note] `undefined` when no `like-button` island is registered.
       ctx.set({ text: `Share (${likes} likes)` });
     }
+  }
+});
+```
+
+## Reach a plugin
+
+`ctx.require(plugin)` is the call a plugin makes in its own hooks. It works in every hook, `state`,
+`render`, `api` and event handler, for any plugin in the app. A plugin the app does not have throws.
+
+```ts file="src/islands/coins.ts" check
+import { createIsland, createPlugin } from "@moku-labs/web/browser";
+
+export const walletPlugin = createPlugin("wallet", {
+  createState: (): { coins: number } => ({ coins: 3 }),
+  api: ctx => ({ coins: () => ctx.state.coins })
+});
+
+export const coins = createIsland("coins", {
+  onMount: ctx => {
+    ctx.el.textContent = String(ctx.require(walletPlugin).coins()); // [!note] Register `walletPlugin` in `createApp({ plugins })`.
   }
 });
 ```
@@ -218,6 +240,9 @@ it("counts clicks", () => {
   expect(island.el.textContent).toBe("1");
 });
 ```
+
+An island that calls `ctx.require` gets stub APIs, keyed by plugin name:
+`mountIsland(coins, { plugins: { wallet: { coins: () => 3 } } })`. A plugin without a stub throws.
 
 `renderIsland(render, { state })` renders only the `render` function, for fast,
 render-only tests. An island that returns JSX needs `await island.settle()` first, which loads the lazy

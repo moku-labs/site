@@ -17,7 +17,8 @@ wrapper and not a job queue.
   `--max-cost` before anything is billed.
 - **Incremental by default.** Every item has an artifact key. A finished artifact is reused at no cost.
 
-Tasks: `voiceover`, `translate`, `prompt-gen`, `image`, `video`, `music`, `sfx`, `sprite`, `asset`.
+Tasks: `voiceover`, `dialogue`, `translate`, `prompt-gen`, `image`, `video`, `music`, `upscale`,
+`sfx`, `sprite`, `asset`, and `call` for one raw provider endpoint.
 Providers: `elevenlabs`, `openai`, `anthropic`, `codex`, `claude`, `fal`, `apimodels`, `ark`.
 
 ## Install

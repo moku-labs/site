@@ -1,6 +1,6 @@
 ---
 title: effects
-description: "Opt-in. Particles and filters as components: emitters, WGSL and GLSL filters, seven built-in filters. Headless it draws nothing."
+description: "Opt-in. Particles and filters as components: emitters, WGSL and GLSL filters, seven built-in filters and a ready effect set. Headless it draws nothing."
 section: Plugins
 kind: optional
 order: 34
@@ -37,7 +37,7 @@ source is seeded, never `Math.random` and never the model's rng.
 | `maxParticles` | `256` |
 | `blend` | `"normal"`, or `"add"` |
 
-**Filters.** `defineFilter(id, { wgsl, glsl, uniforms?, passes?, padding?, inputs?, fallback?, cache?, area? })`
+**Filters.** `defineFilter(id, { wgsl, glsl, uniforms?, passes?, padding?, inputs?, fallback?, cache?, area?, resolution?, backdrop? })`
 turns a WGSL fragment body and its GLSL twin into a component type; a feature lists it under
 `filters`. Both bodies are required, so a filter draws on WebGPU and on WebGL. A uniform is a
 number (tweenable), `{ color }` or an array of 2 to 4 numbers. Every filter component also has
@@ -46,6 +46,62 @@ number (tweenable), `{ color }` or an array of 2 to 4 numbers. Every filter comp
 
 Built-in filters: `Glow`, `Outline`, `Blur`, `ColorMatrix`, `Noise`, `Displacement` (`map` is an
 asset key) and `Alpha`. A motion tweens them like any component.
+
+**The effect set.** Sixteen ready filters, root exports. Nothing of the set registers itself: a
+feature lists the members it uses under `filters`, and a game that lists none carries no shader of
+it. Two features may list the same member. A view with an unlisted filter draws unfiltered; a dev
+build warns `effects:filter-unlisted`.
+
+| Member | Draws | Fields and defaults |
+|---|---|---|
+| `Flash` | A wash of one colour | `amount: 0`, `color: 0xffffff` |
+| `Grade` | Brightness, contrast, saturation, tint | `1`, `1`, `1`, `tint: 0xffffff` |
+| `Vignette` | Darker outside a disc | `x: 0.5`, `y: 0.5`, `radius: 0.5`, `soft: 0.25`, `color: 0x000000`, `amount: 1` |
+| `RevealLine` | Shown up to a sweeping line | `progress: 0`, `angle: 0`, `soft: 0.05` |
+| `RevealRound` | Shown inside a growing disc | `x: 0.5`, `y: 0.5`, `radius: 0`, `soft: 0.05`, `wobble: 0` |
+| `Dissolve` | Eaten by noise, with a rim | `progress: 0`, `scale: 8`, `edge: 0.08`, `edgeColor: 0xffffff` |
+| `Shine` | A band of light across the view | `position: -0.5`, `width: 0.2`, `angle: 0.6`, `strength: 0.6` |
+| `Aura` | A soft halo around the shape | `color: 0xffffff`, `strength: 1`, `spread: 8` |
+| `Fold` | Turned about an axis, as a card flips | `angle: 0`, `axis: 0`, `perspective: 0.5`, `shade: 0.4` |
+| `Bloom` | Light around what is bright | `strength: 0.6`, `threshold: 0.7`, `radius: 16` |
+| `Frost` | The screen under a window, blurred | `blur: 12`, `tint: 0xffffff` |
+| `Pixelate` | Square blocks | `size: 8` |
+| `GradientMap` | Recoloured by its light | `dark: 0x000000`, `middle: 0x808080`, `light: 0xffffff`, `amount: 1` |
+| `Wave` | Swayed by a sine | `amplitude: 4`, `wavelength: 48`, `phase: 0`, `angle: 0` |
+| `Mirror` | Flipped in place, for a reflection | `axis: 1`, `alpha: 1`, `fade: 0` |
+| `Shadow` | A soft drop shadow | `x: 0`, `y: 4`, `soft: 4`, `color: 0x000000`, `alpha: 0.5` |
+
+Lengths are CSS px; places are 0..1 of the view. Every number is tweenable. A still view is kept as
+a picture. `Bloom` takes 3 passes: use it on an object, not on the screen. `RevealLine`,
+`RevealRound` and `Dissolve` also draw the `wipe`, `iris` and `dissolve`
+[scene transitions](/docs/game/plugins/scenes/).
+
+**Live glass.** Put `Source()` on the view under the glass and `Frost()` on the window. On WebGPU
+the renderer draws the source once into a texture at `scale` (`0.25`, or `0.5`) and takes it again only
+when something under it changes, so a moving window costs no canvas copy. Without a `Source`, and on
+WebGL, `Frost` reads the canvas as a backdrop; a WebGPU dev build warns `effects:frost-no-source`.
+
+```ts file="glass.ts" check
+import { defineFeature, Flash, Frost, projection, Source, Sprite } from "@moku-labs/game";
+
+const room = projection({
+  name: "ward.room",
+  layer: "room",
+  from: (player: { room: string }) => [player],
+  key: () => "room",
+  view: () => [Sprite({ texture: "ward.room" }), Source({ scale: 0.25 })]
+});
+
+const note = projection({
+  name: "ward.note",
+  layer: "notes",
+  from: (player: { note: string }) => [player],
+  key: () => "note",
+  view: () => [Sprite({ texture: "ward.note" }), Frost({ blur: 16 })]
+});
+
+export const ward = defineFeature("ward", { projections: [room, note], filters: [Flash, Frost] });
+```
 
 **Shader checks.** Every body compiles once on the device when the renderer first draws. A broken
 filter draws its `fallback` or the view unfiltered, never a blank frame. A dev build also draws

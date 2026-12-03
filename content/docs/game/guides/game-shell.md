@@ -107,16 +107,45 @@ export default {
 | `page.orientation` | `"portrait"` | `"portrait"`, `"landscape"` or `"any"`. The native build locks it. |
 | `page.icons` | none | `{ favicon?, appleTouch? }`: files relative to the game, as `<link>` tags. |
 | `page.head` | none | Raw tags for `<head>`, verbatim, in order. |
-| `page.boot` | none | `{ image, width?, fadeMs? }`: a picture over the canvas until the first scene drew. `width` `"40vmin"`, `fadeMs` `300`. |
+| `page.boot` | none | `{ image, width?, fadeMs?, frame?, rect?, aspect?, orientation? }`: a picture over the canvas until the first scene drew. `width` `"40vmin"`, `fadeMs` `300`. See [The boot picture](#the-boot-picture). |
 | `native` | none | The native app. Left out, the game has no native build. See [Native](/docs/game/guides/native/). |
 | `system` | `[]` | The system plugins the shell wires: `lifecycle`, `back`, `haptics`, `keepAwake`, `store`. |
 | `save` | `"memory"` | `"memory"`, `"local"` or `"store"`. See [State & save](/docs/game/guides/state-and-save/). |
 | `assets.layers` | `{}` | Asset layers by folder: `{ shared: "ui" }` becomes `--layer shared=ui`. |
+| `assets.density` | none | Canvas px a unit the pack is made for. Without it no picture is shrunk. See [Assets](/docs/game/guides/assets/). |
 | `debug.overlay` | `"closed"` | How the editor's overlay shows when a debug page starts: `"closed"`, `"pill"` or `"open"`. |
 
 A value TypeScript would refuse, in a file that skips `satisfies`, stops `moku-game` and the page:
 `[game] config.save is "disk".`, `[game] config.system names "tray", which the game shell does not
 wire.`, `[game] config.page.title is empty.`
+
+### The boot picture
+
+By default the picture is centred, `width` wide. With `frame` and `rect` it stands where the game draws
+it: `frame` is the canvas the place is given in, `rect` the picture on it. The two come together, and
+the image is then a `.png` or `.webp`.
+
+```ts file="config.ts" check
+import type { GameConfig } from "@moku-labs/game/app";
+
+export default {
+  page: {
+    title: "Dice",
+    boot: {
+      image: "assets/logo.png",
+      frame: { width: 1080, height: 1920 },
+      rect: { x: 290, y: 640, width: 500, height: 500 }
+    }
+  }
+} satisfies GameConfig;
+```
+
+`aspect` (`{ min: 4 / 3, max: 21 / 9 }`) and `orientation` (`page.orientation`, or `"portrait"` for
+`"any"`) say how the game frame is fitted: a game with its own `renderer.aspect` repeats it here.
+
+With a placement a native build shows the same picture before the page exists, on Android 11 and later;
+not yet on iOS. In the first scene frame the page calls `globalThis.__mokuLaunch.ready()`, and the shell
+drops its picture.
 
 ## The page
 
@@ -125,6 +154,7 @@ options)` of `@moku-labs/game/app/page`:
 
 ```ts file=".moku/main.ts" no-check="written by moku-game dev; it imports the game's files by their .ts names, which the docs checker does not resolve"
 // Written by moku-game dev. Do not edit.
+import "./script.ts";
 import "./dev.ts";
 import "./assets-stamp.ts";
 import { startPage } from "@moku-labs/game/app/page";
@@ -132,6 +162,7 @@ import game from "../index.ts";
 import config from "../config.ts";
 import scenario0 from "../tests/scenarios/rich.ts";
 
+performance.mark("moku:main");
 await startPage(game, config, {
   scenarios: { "rich": scenario0 }
 });
@@ -144,7 +175,7 @@ await startPage(game, config, {
 4. **Makes the screen app**: the canvas on `#game`, `manifest.json` next to the page, the device clock, the shell's platform. `?renderer=webgl` asks Pixi for WebGL.
 5. **Sets the globals** `game` (the app), `system` (the system app or `undefined`) and `doors` (`read`, `watch`, `sources`; in dev also `run` and `commands`).
 6. **Follows reduced motion**, also when the setting changes.
-7. **Starts** the shell, then the app, then runs the graph. A graph that stops is logged as `[game] The graph stopped.`, never thrown.
+7. **Starts** the shell, then the app, then runs the graph. The boot picture fades and a native launch picture is dropped in the first scene frame. A graph that stops is logged as `[game] The graph stopped.`, never thrown.
 8. **In dev, starts the agents**, each with `{ app, name, modules }`.
 :::
 
@@ -160,21 +191,23 @@ $ bunx moku-game help
 | Command | Does |
 |---|---|
 | `dev [--port 3000] [--packed]` | Serves the game with hot reload. Keeps `generated/` fresh on the raw files. |
-| `build [--out dist/web]` | Packs the assets and builds the production page. |
-| `build --debug[=read] [--editor host:port]` | A debug page with the editor's agent, never shipped. |
+| `build [--out dist/web] [--no-astc]` | Packs the assets and builds the production page. |
+| `build --debug[=read] [--editor host:port\|lan]` | A debug page with the editor's agent, never shipped. `=read` keeps the read and cosmetic commands only. `--editor` is where the agent finds the editor, `127.0.0.1:47600` by default; `lan` is this computer's LAN address, `lan:<port>` another port. |
 | `native build <target> [--simulator]` | Builds the native app: `ios`, `macos`, `android`. |
 | `native dev <target>` | Runs the native shell on the dev server. |
 | `native doctor`, `native clean` | Checks or removes the native project. |
 | `keys [--check]` | Writes `generated/assets.ts`, the strings and `generated/manifest.json`. |
-| `pack [--no-cache]` | Packs the assets into `dist/assets`. |
-| `visual [--update] [--only <name>]` | Runs `tests/visual/index.ts`: headless, pixels on a Mac. |
+| `pack [--no-cache] [--no-astc]` | Packs the assets into `dist/assets`. `--no-astc` writes WebP only. |
+| `astc [--astc-edge <n>]` | Prints every main atlas page as ASTC: its size, its worse frames and the `except` that makes it pass. Writes no pack. |
+| `sizes [--json]` | Prints the `drawn` sizes of the pictures from the visual baselines. |
+| `visual [--update] [--only <name>] [--packed]` | Runs `tests/visual/index.ts`: headless, pixels on a Mac. |
 
 Every command takes `--root <dir>` (default `.`), `--preload <path>` and `--serve-plugin <path>`,
 before or after the command word. The exit code is `0` on success, else `1` and a `[game] …` line.
 
 ### dev
 
-`moku-game dev` writes the dev page into `.moku/`: `index.html`, `dev.ts`, `main.ts`,
+`moku-game dev` writes the dev page into `.moku/`: `index.html`, `script.ts`, `dev.ts`, `main.ts`,
 `bunfig.toml` and `assets-stamp.ts`, each only when its text changed. It runs Bun again under that
 bunfig in the game folder and serves the page.
 

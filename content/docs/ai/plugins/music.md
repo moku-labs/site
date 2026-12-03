@@ -159,7 +159,7 @@ declare function startJob(request: Music.MusicRequest): Promise<string>;
 declare function checkJob(jobId: string): Promise<Music.MusicJobPoll>;
 
 const handler: Music.MusicHandler = {
-  estimate: request => ({ usd: Math.ceil(request.lengthMs / 60_000) * 0.8 }),
+  estimate: request => ({ usd: Math.ceil(request.lengthMs / 60_000) * 0.6 }),
   submit: async request => ({ jobId: await startJob(request) }),
   poll: async jobId => checkJob(jobId)
 };

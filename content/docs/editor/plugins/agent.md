@@ -16,7 +16,7 @@ the same core.
 | `registry` | default | Complex | Wraps the game's doors, `.dev` modules and `editor.*` commands into entries; builds the `Manifest`. |
 | `channel` | default | Standard | The in-process `EditorChannel`. |
 | `perf` | default | Complex | The performance read model: a 6 s frame window and the cause of each spike. |
-| `recorder` | default | Complex | The performance log on the device, off until someone starts it. |
+| `recorder` | default | Complex | The performance log on the device, on from launch in a debug build, else off until someone starts it. |
 | `overlay` | default | Complex | The editor's window over the game: hidden, pill or card. |
 | `bridge` | opt-in | Complex | The websocket from the game page to the hub. |
 | `capture` | opt-in | Standard | Screenshots on demand, never on its own. |
@@ -61,8 +61,8 @@ the game has no monitor.
 
 ## recorder
 
-The performance log on the device. Nothing records until the phone, the tools page or an agent
-starts it, and `startedBy` says who. It keeps every monitor line for hours, in OPFS chunks or in
+The performance log on the device. A debug build records from launch. Anywhere else nothing records
+until the phone, the tools page or an agent starts it. `startedBy` says who. It keeps every monitor line for hours, in OPFS chunks or in
 memory, rotates at `maxLogMb`, shares a finished log, and keeps an outbox the bridge ships. It
 also writes the editor's `devtools`, `command` and `recorder` events.
 

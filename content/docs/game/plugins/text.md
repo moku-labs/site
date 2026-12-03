@@ -17,10 +17,24 @@ font's advance table, so `measure` gives the same numbers in a browser and in pl
 
 **Styles.** A feature declares its text styles with `defineTextStyles` under its `textStyles` key:
 `font`, `size`, `fill`, and the optional `bold`, `italic`, `stroke`, `strokeWidth`,
-`letterSpacing`, `align`, `wrap` (a width, `"none"` or `"box"`), `digits` and `lineHeight`. Two
+`letterSpacing`, `align`, `wrap` (a width, `"none"` or `"box"`), `digits`, `shadow`, `lineHeight`,
+`balance`, `boldStyle` and `textIndent`. Two
 styles are built in: `body` and `digits`, backed by the fonts of the config.
 
-**Tags inside a string.** `<b>`, `<i>`, `<color=#rrggbb>`, `<icon=key>`, `\<` and `\n`.
+**Tags inside a string.** `<b>`, `<i>`, `<color=#rrggbb>`, `<span style=KEY>`, `<icon=key>`, `\<` and
+`\n`.
+
+**Runs of another look.** `<span style=price.22>` draws what it holds in the glyph look of that style:
+font, size, fill, letter spacing, outline, shadow. The key is unquoted. `boldStyle` is the look of the
+`<b>` runs of a style, with any of `font`, `size`, `fill`, `letterSpacing`, `stroke`, `strokeWidth` and
+`shadow`. All runs of a line share one baseline, and a larger run makes only its own line taller.
+
+**Wrapped blocks.** `textIndent` indents the first line. `balance: true` evens the lines of a block of 2
+to 6 lines without adding one. A `wrap: "box"` text that wrapped aligns its lines in its box; one that
+fits on one line keeps its own width, so centre it with a `row` of `justify: "center"`.
+
+**A style by the frame.** In JSX the style object of a `text` may name the text style key as `text`, and a
+`when` variant another one: `style={{ text: "title.19", when: { tall: { text: "title.20" } } }}`.
 
 **Numbers.** `bind(Component, field, { format })` shows a numeric field of the same entity,
 written only when the shown string changes. Built-in formats: `int`, `mm:ss`, `h:mm:ss`,
@@ -72,13 +86,14 @@ import { createApp, defineFeature, defineTextStyles, label, screen } from "@moku
 
 // A feature brings its styles.
 export const hudStyles = defineTextStyles({
-  "hud.digits": { font: "ui.font-digits", size: 40, fill: 0xffe082, digits: true }
+  "hud.digits": { font: "ui.font-digits", size: 40, fill: 0xffe082, digits: true },
+  "hud.hint": { font: "ui.font-body", size: 24, fill: 0x2a1b12, wrap: "box", balance: true, boldStyle: { size: 30 } }
 });
 
 const app = createApp({ plugins: [...screen, defineFeature("hud", { textStyles: hudStyles })] });
 await app.start();
 
-app.text.styles(); // ["body", "digits", "hud.digits"]
+app.text.styles(); // ["body", "digits", "hud.digits", "hud.hint"]
 app.text.measure("+5", "hud.digits"); // the same size in a browser and in plain Bun
 
 // Board text in a projection view: the Text and the Transform of one label.

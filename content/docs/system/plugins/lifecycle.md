@@ -14,7 +14,8 @@ loop or flush work.
 ## How it works
 
 The web provider watches `visibilitychange`. The Tauri provider watches the same event, plus
-`tauri://suspended` and `tauri://resumed`. Two sources can report one trip, and your callback still
+`tauri://suspended`, `tauri://resumed` and `tauri://focus`. The last two count only while the page
+shows. Two sources can report one trip, and your callback still
 runs once. Every resume follows a pause: an app that never left reports no resume.
 
 A page that is already hidden at start reports one pause.

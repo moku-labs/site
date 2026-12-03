@@ -22,8 +22,13 @@ Five modules: `runner` (its methods sit on the plugin root), `gate`, `inbox`, `f
 
 **Effects.** A node runs an effect three ways. `await fx(descriptor)` waits for it.
 `fx.start(descriptor)` starts it and goes on. `fx.emit(hint(...))` is released after the commit
-of the edge and dropped in fast mode. One plugin owns each effect kind with `fx.handle`. An
+of the edge and dropped in fast mode. `fx.cancel(promise)` ends one awaited effect early. One plugin owns each effect kind with `fx.handle`. An
 awaited effect without a handler resolves `undefined` at once, so the same node runs headless.
+
+**Popups end with the node.** When a body returns, with an outcome or a failure, every popup it left
+open closes and the gate shuts for it. `fx.cancel(promise)` does the same while the node goes on: it
+takes the promise `fx(...)` returned, which then resolves `undefined`, and answers `true` when it was
+an open effect of this node.
 
 **Modes.** `"live"` and `"fast"`. In fast mode effects answer at once, hints are dropped and only
 `runInFast` handlers run. All node logic runs for real.
@@ -62,12 +67,13 @@ Mounted at `app.flow`, reachable with `ctx.require(flowPlugin)`.
 |---|---|---|
 | `run` | `() => Promise<void>` | Validates the graph, loads the save and runs the loop until stop. A fatal error rejects. |
 | `onEnter` | `(stage: "begin" \| "load" \| "scene", callback) => () => void` | A callback run before every node body. Stages run in that order, each awaited. |
-| `walk` | `(route: readonly Flow.RouteStep[], options?: { from?: Flow.Bookmark }) => Promise<Flow.FlowState>` | Walks a route in fast mode through the running loop. |
+| `walk` | `(route: readonly Flow.RouteStep[], options?: { from?: Flow.Bookmark }) => Promise<Flow.FlowState>` | Walks a route in fast mode through the running loop. On a live app a popup it ends at is shown. |
 | `bookmark` | `() => Flow.Bookmark` | Where the graph stands: the last rest node and the committed state. Serialisable. |
 | `restore` | `(bookmark: Flow.Bookmark) => Promise<void>` | Replaces the state and enters the bookmark's node. Needs a running graph. |
 | `describe` | `() => Flow.FlowGraph` | The whole graph as JSON. Works before `run()`. |
 | `state` | `() => Flow.FlowState` | `{ running, path, stack, pending: { fx?, gate? }, mode }`. Frozen, the same object while the graph did not move. |
 | `history` | `() => readonly Flow.JournalEntry[]` | The edges since the last checkpoint. |
+| `edgeTimes` | `() => Flow.EdgeTiming \| undefined` | Agent builds only: the last 256 edges and what each part took. |
 | `setMode` | `(mode: "live" \| "fast") => void` | Legal before `run()` and while the graph rests. |
 
 ### Gate, inbox, fx, features

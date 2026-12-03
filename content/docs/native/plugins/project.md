@@ -23,7 +23,13 @@ in line with the config on each build, and the pass is idempotent.
 sets `build.removeUnusedCommands`.
 
 **A full-screen iOS page.** The generated `lib.rs` sets the web view's scroll view so UIKit does not
-shrink the page by the safe area. CSS `env(safe-area-inset-*)` still reports the notch.
+shrink the page by the safe area. CSS `env(safe-area-inset-*)` still reports the notch. It also hides
+the scroll edge effects of iOS 26 and later, which Reduce Transparency turns into a solid band over the
+page.
+
+**Tauri stays on one minor line.** The generated `Cargo.toml` and the shell crate pin
+`tauri` with a tilde range, and this package pins `@tauri-apps/cli` to the same one. Keep the app's `@tauri-apps/api` on that
+line: the Tauri CLI refuses a crate and an npm package of different minors.
 
 **The guards.** `clean()` refuses a `projectDir` that is not derived state: it must sit strictly inside
 the project anchor or a temp root, and must not contain the anchor, the working directory or home.
@@ -45,6 +51,48 @@ before the page's scripts run. It is **Android only**. A browser, iOS, or an app
 | `build` | `{ profile: "release" \| "debug", id }`, fixed at generate time. |
 | `share(file)` | Debug builds only. Writes the bytes to the cache and opens the share sheet. |
 
+## The launch still
+
+From Android 12 the system draws its own splash until the app's first frame, and the page's first frame
+comes later still. With `app.launch` the Android shell shows your still picture from its first frame,
+at the place the game draws it.
+
+```ts file="src/native.ts" hl="9-15" check
+import { createApp } from "@moku-labs/native";
+
+export const native = createApp({
+  config: {
+    app: {
+      name: "MyApp",
+      identifier: "com.example.myapp",
+      backgroundColor: "#F4E6CA",
+      launch: {
+        still: {
+          image: "assets/splash/studio.webp", // [!note] A `.png` or `.webp`, relative to the working directory.
+          frame: { width: 1024, height: 1536 }, // [!note] The canvas the place is given in.
+          rect: { x: 215, y: 402, width: 600, height: 640 }
+        }
+      }
+    },
+    targets: ["android"]
+  }
+});
+```
+
+The page calls `window.__mokuLaunch?.ready()` once its first frame is on screen. The `?.` keeps a
+browser, and an app without the still, working.
+
+| Field | Default | Meaning |
+|---|---|---|
+| `still` | required | `{ image, frame, rect }`: the picture, its canvas, and its place on it. |
+| `aspect` | `{ min: 4 / 3, max: 21 / 9 }` | The range of the game frame's long side over its short side. Repeat the renderer's range when the game changes it. |
+| `orientation` | `app.orientation`, else `"portrait"` | The orientation the range is read in. |
+| `holdMaxMs` | `8000` | The still leaves by itself after this when no `ready()` came, with a line in logcat. |
+
+The config is validated when the app is created; the image file is checked by the Android patch. Unset
+`app.launch` and the patch removes all it wrote. Android 7 to 10 shows the system window in
+`app.backgroundColor` first. iOS has no launch still.
+
 ## Config
 
 None of its own. It reads the global config.
@@ -58,7 +106,7 @@ Mounted at `app.project`.
 | `generate({ target, profile? })` | Writes every artifact of a target. Returns which paths were written or left alone. |
 | `getCompleteness({ target })` | `not-applicable`, `not-initialized`, `incomplete` with the missing paths, or complete. |
 | `getRequiredFiles({ target })` | The file set a `gen/` tree must carry. |
-| `patchMobile({ target, runner?, profile? })` | The idempotent mobile pass: signing, runner, orientation, deployment target, privacy manifest. |
+| `patchMobile({ target, runner?, profile? })` | The idempotent mobile pass: signing, runner, orientation, window colour, launch still, deployment target, privacy manifest. |
 | `patchMobileIcons({ target })` | Applies `app.adaptiveIconInset` after `tauri icon`. |
 | `ensureIconSource()` | The path of `app.icon`, or a generated placeholder. Throws when `app.icon` names no file. |
 | `detectPageAgent()` | Scans the built page's `.js` for the editor agent. `{ agent, file? }`. |

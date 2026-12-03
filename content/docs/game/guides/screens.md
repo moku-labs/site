@@ -34,11 +34,11 @@ their own. In a game the tsconfig line is enough.
 |---|---|
 | `screen`, `layer`, `row`, `column`, `stack`, `spacer` | Layout containers. |
 | `panel` | A box that swallows taps. |
-| `image` | `texture`, `fit?: "contain" \| "cover" \| "fill"`. |
-| `icon` | `name`, `fit?`. |
-| `text` | `content`: a string or a `Message` from `tr`. Its size comes from a text style key. |
+| `image` | `texture`, `fit?: "contain" \| "cover" \| "fill"`, `detail?: "small" \| "large"`. |
+| `icon` | `name`, `fit?`, `detail?`. |
+| `text` | `content`: a string or a `Message` from `tr`. Its size comes from a text style key, `style="hud.digits"`, or by the frame, `style={{ text: "title.19", when: { tall: { text: "title.20" } } }}`. |
 | `button` | Names an `intent` (and a `payload`) for the gate, or writes `local` state of its component. Never both. |
-| `scroll` | Children for a short list, or the windowed form `rows`, `rowHeight`, `overscan`, `row`. |
+| `scroll` | Children for a short list, or the windowed form `rows`, `rowHeight`, `overscan`, `row`. Moved by `offset`, `glideMs`, `aim`, `jump`, held with `locked`. |
 | `input` | A text field. Its text lives in the `local` field it names; Enter answers its `submit` intent. |
 | `anchor` | A box over the drawn rect of a target, such as the window of a tutorial guide. |
 
@@ -188,6 +188,10 @@ export const onBoard = defineNode({ outcomes: { roll: type() }, rest: true, scen
 A live switch warms the scene's bundles while the old scene still stands, builds the next one aside
 and swaps it in one frame. Until the swap, the gate stays closed, so the first tap lands on a
 complete scene. `app.scenes.current()` answers the mounted scene.
+
+A switch may play a transition, a picture of the old scene that fades, slides, wipes, closes or
+dissolves over the new one: `leave: { transition: { kind: "fade" } }` on the scene being left, or
+`enter` on the one being entered. See [scenes](/docs/game/plugins/scenes/).
 
 ## Animations and motion
 

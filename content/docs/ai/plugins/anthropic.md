@@ -52,7 +52,7 @@ is sent.
 | `messages` | user and assistant turns | `prompt` is ignored. |
 | `cacheTtl` | `ttl` of every `cache_control` | `"1h"` sends `ttl: "1h"`. Unset or `"5m"` sends no `ttl`. Other values: 400. |
 | `tools` | `{ name, description, input_schema }` | Sent only when there is at least one tool. |
-| `toolChoice` | `auto`, `none`, `any`, `tool` | Opus 5.5, Sonnet 5.5 and Fable 5.1 answer a forced choice with a terminal 400. |
+| `toolChoice` | `auto`, `none`, `any`, `tool` | Opus 5.5, Sonnet 5.5, Fable 5.1 and Fable 5.2 answer a forced choice with a terminal 400. |
 | `params.reasoning` | `output_config.effort` | off and low send `low`, medium sends `medium`, high sends `high`. Unset: `medium`. Other: 400. |
 | `params.responseSchema` | `output_config.format` of type `json_schema` | Not a plain object: 400. `params.strictSchema` is not read. |
 | `params.max_tokens` | `max_tokens` | Positive integer, else `config.maxTokens`. |
@@ -109,10 +109,11 @@ field by field.
 | Model | Input | Output | Cache read | Cache write 5m | Cache write 1h | Long context |
 |---|---|---|---|---|---|---|
 | `claude-opus-5-5` | 4 | 20 | 0.20 | 5 | 8 | |
-| `claude-sonnet-5-5` | 2 | 10 | 0.20 | 2.50 | 4 | |
+| `claude-sonnet-5-5` | 2 | 10 | 0.10 | 2.50 | 4 | |
 | `claude-sonnet-5` | 2 | 10 | 0.20 | 2.50 | 4 | |
 | `claude-haiku-5-5` | 0.10 | 0.50 | 0.01 | 0.125 | 0.20 | above 100 000 input tokens: × 5 in, × 5 out |
 | `claude-fable-5-1` | 10 | 50 | 0.25 | 12.50 | 20 | |
+| `claude-fable-5-2` | 8 | 40 | 0.20 | 10 | 16 | |
 
 Aliases, the ids the studio uses with fal and OpenRouter:
 
@@ -123,6 +124,7 @@ Aliases, the ids the studio uses with fal and OpenRouter:
 | `anthropic/claude-sonnet-5` | `claude-sonnet-5` |
 | `anthropic/claude-haiku-5.5` | `claude-haiku-5-5` |
 | `anthropic/claude-fable-5.1` | `claude-fable-5-1` |
+| `anthropic/claude-fable-5.2` | `claude-fable-5-2` |
 
 Any other id is sent as is. It needs all five rates in `priceOverrides`, or the request is refused
 with a terminal 400 before any I/O.
@@ -197,7 +199,8 @@ Types ship under the `Anthropic` namespace: `Anthropic.Config`, `Anthropic.Anthr
 
 A 401, 402, 403 or 429 also makes `promptGen` fall back to the next provider. An
 `APIUserAbortError`, or any failure after the caller aborted, is rethrown unchanged. Messages are
-fixed `[ai] Anthropic ...` strings, never the SDK's message.
+fixed `[ai] Anthropic ...` strings. A terminal 4xx adds a second line with the API's error type and
+message.
 
 The classes are values under `AnthropicErrors`:
 

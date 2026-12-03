@@ -163,7 +163,7 @@ on it. A second app over the same `memory()` reads what the first one wrote.
 
 `fakeFx(options?)` is the `fx` of a node context for a unit test that calls `node.run` directly. It
 returns `{ fx, awaited, started, emitted }`, and `options.answer(descriptor)` gives what an awaited
-effect resolves with. `fx.start` refuses `answers` and a `guide`, as the game does.
+effect resolves with. `fx.cancel` resolves one that has not settled. `fx.start` refuses `answers` and a `guide`, as the game does.
 
 ## Visual tests
 
@@ -202,9 +202,18 @@ written; `--update` rewrites them; any other is compared.
 | `--update` | Rewrites the baselines of every test it runs. |
 | `--no-verify-frames` | Turns off the check of skipped frames. A missed frame no longer fails the step. |
 | `--only <name>` | Runs one test. Repeats. |
+| `--packed` | The pixel leg on `dist/assets` from `moku-game pack`, against the baselines of the sources. Never writes one. |
 | `--no-pixels`, `--pixels` | The headless leg alone, or the pixel leg off a Mac too. |
 | `--webgl` | The tests with `webgl: true`, on the page with `?renderer=webgl`. |
 | `--url <url>` | A page already served, such as `moku-game dev`. |
+
+`moku-game pack && moku-game visual --packed` proves the production pack draws what the sources draw. A
+packed run tolerates 1.5% of differing pixels instead of 0.1%, writes a difference to
+`screen.packed.actual.webp`, fails on a missing baseline, and refuses `--update`, `--url` and
+`--no-pixels`.
+
+The pixel leg drives the clock itself. A step `{ clock: { advanceMs: 60_000 } }` brings a moment a rest
+node waits on.
 
 The exit code is 1 when a checkpoint differs. No CI job runs pixels: a pixel difference with the
 same state and describe is reported as a rendering regression.

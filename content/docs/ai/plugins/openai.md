@@ -50,7 +50,7 @@ fallback chain moves on to the next provider.
 
 `text`, `voice`, optional `model` and `format`. The model defaults to `models.tts`. `format`:
 `mp3` (default) gives `audio/mpeg`, `wav` gives `audio/wav`, `ogg` is sent as `opus` and gives
-`audio/ogg`.
+`audio/ogg`. The voice fields `settings`, `seed`, `previousText`, `nextText` and `outputFormat` are ignored.
 
 ```yaml file="hello.moku.yaml"
   - id: intro
