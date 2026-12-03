@@ -16,7 +16,7 @@
         "@fontsource/jetbrains-mono": "5.3.0",
         "@fontsource/sora": "5.3.0",
         "@moku-labs/ai": "0.16.18",
-        "@moku-labs/ci": "1.5.9",
+        "@moku-labs/ci": "1.5.10",
         "@moku-labs/editor": "0.10.25",
         "@moku-labs/game": "0.15.215",
         "@moku-labs/native": "0.3.19",
@@ -276,7 +276,7 @@
 
     "@moku-labs/ai": ["@moku-labs/ai@0.16.18", "", { "dependencies": { "@anthropic-ai/sdk": "^1.3.0", "better-sqlite3": "12.11.1", "openai": "^6.45.0", "sharp": "0.35.5", "yaml": "^2.9.0", "zod": "^4.4.3" }, "peerDependencies": { "@moku-labs/common": "^0.3.4", "@moku-labs/core": "^1.7.1" }, "bin": { "moku": "dist/bin.mjs" } }, "sha512-sbcQ90tT92vn7mRzpqnj5+7P2Pj4hYnmdckFvuNetEXGG2E/M5gHJogZtaINxIBdC/+OUfc/8G+uI579D9GuNw=="],
 
-    "@moku-labs/ci": ["@moku-labs/ci@1.5.9", "", { "bin": { "moku-release": "dist/release.mjs" } }, "sha512-yDkby9uT42WVEhF17OZYg2QRxWm75DN78GAB3MvsoY2/UlH4k0POawp252e6besGpcruEHQ1F9Nz4PaPYfrBYw=="],
+    "@moku-labs/ci": ["@moku-labs/ci@1.5.10", "", { "bin": { "moku-release": "dist/release.mjs" } }, "sha512-uR3LCNNbBw5tJVbG0gfoSxnz8/nUy9+DLqwEQKZ4t9DYR4J4yTvCAD4lM+U1H9n1Qc2OlG6uJjxQ5H3FIdQNjQ=="],
 
     "@moku-labs/common": ["@moku-labs/common@0.3.12", "", { "peerDependencies": { "@moku-labs/core": "^1.7.1" } }, "sha512-Re8TCuQCBT+uCmgosn5OWQ7qi4H/uWPl5gGPgIjKVMVAZk9n6HNEBKi5k7Z2YnfahOwLhjNC1ZQDwKybAWIXug=="],
 

@@ -27,7 +27,7 @@
     "@fontsource/jetbrains-mono": "5.3.0",
     "@fontsource/sora": "5.3.0",
     "@moku-labs/ai": "0.16.18",
-    "@moku-labs/ci": "1.5.9",
+    "@moku-labs/ci": "1.5.10",
     "@moku-labs/editor": "0.10.25",
     "@moku-labs/game": "0.15.215",
     "@moku-labs/native": "0.3.19",
