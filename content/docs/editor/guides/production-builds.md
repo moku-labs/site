@@ -43,7 +43,7 @@ suite:
 | The engine's page, debug build | `__MOKU_GAME_DEV__` `false`, `__MOKU_GAME_AGENT__` `true` | The same agent through `@moku-labs/editor/agent/page` | 299,807 B minified, 123,404 B gzip |
 | The engine's page, release build | both `false` | None: the guard folds | 0 B (the whole entry is 155 B) |
 
-The editor's test bounds the dev agent at 124,000 B gzip. To stay under it, the phone only reads:
+The editor's test bounds the dev agent at 127,000 B gzip. To stay under it, the phone only reads:
 the marks, the pass chains and the 2-minute history are built on the tools page.
 
 ## Why a static import drops out too

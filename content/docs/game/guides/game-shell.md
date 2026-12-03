@@ -192,7 +192,7 @@ $ bunx moku-game help
 |---|---|
 | `dev [--port 3000] [--packed]` | Serves the game with hot reload. Keeps `generated/` fresh on the raw files. |
 | `build [--out dist/web] [--no-astc]` | Packs the assets and builds the production page. |
-| `build --debug[=read] [--editor host:port\|lan]` | A debug page with the editor's agent, never shipped. `=read` keeps the read and cosmetic commands only. `--editor` is where the agent finds the editor, `127.0.0.1:47600` by default; `lan` is this computer's LAN address, `lan:<port>` another port. |
+| `build --debug[=read] [--editor host:port\|lan]` | A debug page with the editor's agent, never shipped. `=read` keeps the read and cosmetic commands only. `--editor` is where the agent finds the editor, `127.0.0.1:47600` by default; `lan` is this computer's LAN address, `lan:<port>` another port. With `--editor` the page also carries a [link key](#link-key). |
 | `native build <target> [--simulator]` | Builds the native app: `ios`, `macos`, `android`. |
 | `native dev <target>` | Runs the native shell on the dev server. |
 | `native doctor`, `native clean` | Checks or removes the native project. |
@@ -204,6 +204,15 @@ $ bunx moku-game help
 
 Every command takes `--root <dir>` (default `.`), `--preload <path>` and `--serve-plugin <path>`,
 before or after the command word. The exit code is `0` on success, else `1` and a `[game] …` line.
+
+### Link key
+
+A debug build made with `--editor` carries a random key, new on every build, and this computer keeps it
+for 14 days in `~/.moku/link-keys`. A phone with the build links to the editor on this computer over the
+LAN without typing a code. No other build carries one: not without `--editor`, not the test app
+(`--store --dev`), not a release or store build. Whoever holds the build can read the key out of it, so
+keep the build and `dist/` out of Git and off any web server. Delete the folder to revoke the keys. Where
+the store cannot be written, as on Windows, the build goes on without a key and warns.
 
 ### dev
 

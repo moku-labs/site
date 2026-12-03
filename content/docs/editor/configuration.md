@@ -87,7 +87,8 @@ export const tools = createTools({ pluginConfigs: { workspace: { defaultWorkspac
 | hub | `deviceLan` | `false` | Also listen on the computer's LAN address for paired phones. |
 | hub | `lanAddress` | `undefined` | The LAN address to bind; `undefined` picks the first non-internal IPv4 of an `en*`, `wl*` or `eth*` interface. |
 | hub | `deviceOrigins` | `["tauri://localhost", "https://tauri.localhost", "http://tauri.localhost"]` | Exact Origins a phone's WebView sends. |
-| hub | `pairing` | `"lan"` | `"lan"`: only a LAN phone is asked for its code. `"always"`: every phone is asked. |
+| hub | `pairing` | `"lan"` | `"lan"`: only a LAN phone is asked for its code, unless its build has a usable link key. `"always"`: every phone is asked. |
+| hub | `linkKeys` | `undefined` | Absolute directory of the link keys; `undefined` is `~/.moku/link-keys`. |
 | hub | `pairTimeoutMs` | `60000` | How long a pairing waits before it is refused. |
 | connect | `adb` | `"adb"` | The adb command: a name on `PATH` or a path. |
 | connect | `adbTimeoutMs` | `5000` | One adb call is killed after this, 500 to 60000. |

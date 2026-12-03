@@ -25,7 +25,9 @@ Its own public API is one method, `app.claude.info()`.
 
 ## Setup
 
-No API key. The CLI is found on `PATH`, read through `ctx.env`, and must be logged in.
+No API key. The CLI is found on `PATH`, read through `ctx.env`, and must be logged in. The
+CLI gets the parent environment without `ANTHROPIC_API_KEY` and `ANTHROPIC_AUTH_TOKEN`: either one
+would make it bill the API instead of the plan.
 
 `info().configured` is true when `bin` exists: a path-like `bin` is checked directly, a bare name
 is searched on `PATH`.

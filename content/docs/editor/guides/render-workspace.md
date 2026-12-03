@@ -61,13 +61,13 @@ Connect device, in the connection bar or in the top bar's source menu, opens the
 | Tab | How it links |
 |---|---|
 | **By wire** | Android with USB or wireless debugging. The panel lists the phones `adb devices -l` reports, every 2 s. Connect chooses that phone and turns device mode on (`127.0.0.1:47600`), the server runs `adb reverse` on that phone only, and the debug build on the phone dials in. No code needed. |
-| **On the network** | The same Wi-Fi. Listen on the network shows the address the phone dials. Build the game with `--editor <address>`, or pick the address on the overlay's Link tab. Type the four-digit code the phone shows, then Link. Nothing is scanned: the phone dials the computer. |
+| **On the network** | The same Wi-Fi. Listen on the network shows the address the phone dials. Build the game with `--editor <address>`, or pick the address on the overlay's Link tab. Type the four-digit code the phone shows, then Link. A debug build made on this computer with `--editor` links without the code, by its [link key](/docs/editor/guides/on-a-phone/#a-debug-build). Nothing is scanned: the phone dials the computer. |
 | **Linked devices** | The phones linked in this run, each with Use. Stop device mode unlinks every phone. |
 
 **An iPhone or iPad** links on the network only. Build it with
 `bunx moku-game native build ios --debug --editor <address>`, start it, type the address on the
-overlay's Link tab, then type the four-digit code in the panel. The iOS build does not dial the
-`--editor` address by itself yet.
+overlay's Link tab, then type the four-digit code in the panel, unless the build links by its key.
+The iOS build does not dial the `--editor` address by itself.
 
 When the active phone leaves, the page goes back to the local preview, shows a notice in every
 workspace and marks the timeline. The same phone back within 15 s is the source again.
