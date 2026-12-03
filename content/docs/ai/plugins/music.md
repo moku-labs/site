@@ -11,7 +11,7 @@ order: 25
 `MusicChunk`, `MusicRequest`, `MusicResult`, `MusicJobPoll` and `MusicHandler`. It exposes a small
 typed facade, `app.music.*`, for one-off generation, cost estimates and provider discovery.
 
-Providers that serve this task today:
+Providers that serve this task:
 
 | Provider | Plugin |
 |---|---|

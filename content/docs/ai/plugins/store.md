@@ -18,7 +18,7 @@ are stored once.
 | Option | Type | Default | Description |
 |---|---|---|---|
 | `dir` | `string` | `".moku/store"` | The root folder. Created on the first `put`. |
-| `algo` | `"sha256"` | `"sha256"` | The only value today. |
+| `algo` | `"sha256"` | `"sha256"` | The only value. |
 
 ## API
 

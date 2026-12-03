@@ -11,7 +11,7 @@ order: 24
 `VideoRequest`, `VideoResult`, `VideoJobPoll` and `VideoHandler`. It exposes a small typed facade,
 `app.video.*`, for one-off generation, cost estimates and provider discovery.
 
-Providers that serve this task today:
+Providers that serve this task:
 
 | Provider | Plugin |
 |---|---|
@@ -140,7 +140,7 @@ items:
 
 ### Draft, then final
 
-A draft is a cheap preview clip. A final re-renders that draft at full quality. Today only `ark`
+A draft is a cheap preview clip. A final re-renders that draft at full quality. Only `ark`
 supports it. The draft item sets `params.draft: true`. The final item sets
 `fromDraft: { $ref: <draft item> }` and may omit `prompt`. The final renders at `1080p` only.
 Draft ids expire after 7 days.

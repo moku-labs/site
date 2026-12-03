@@ -14,7 +14,7 @@ asset id instead of sending the image. `asset` is the task plugin for that regis
 It owns the contract every asset provider implements: `AssetRequest`, `AssetRecord`,
 `AssetResult`, `AssetJobPoll` and `AssetHandler`. It exposes a small typed facade, `app.asset.*`.
 
-Providers that serve this task today:
+Providers that serve this task:
 
 | Provider | Plugin | Notes |
 |---|---|---|
@@ -92,7 +92,7 @@ signal's reason.
 |---|---|---|---|
 | `image` | `AssetFile` | yes | The portrait file. Its sha256 `hash` is part of the artifact key, so the same bytes register once. |
 | `url` | `string` | no | Public https URL of the same bytes, for providers whose register API only fetches URLs. Ark needs it and fails before any call without it. |
-| `group` | `"aigc"` | no | Group kind. Default `"aigc"`, the only kind today. |
+| `group` | `"aigc"` | no | Group kind. Default `"aigc"`, the only kind. |
 | `name` | `string` | no | Display name sent to the provider, at most 64 characters. Default: the file's base name. |
 | `groupName` | `string` | no | Asset group name, 1 to 64 characters. Default: the provider's configured group name. |
 | `params` | `Record<string, unknown>` | no | Provider params. `generation` (a number) is the re-register knob. |

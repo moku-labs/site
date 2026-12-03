@@ -77,7 +77,7 @@ Both are in the marketplace and disabled by default.
 
 | Plugin | What it is |
 |---|---|
-| `moku-deck` | A reply bar and a side pane in Claude Code: one-press answers, the route of the open change, parked ideas, the test log. It uses an early-access API that may change. |
+| `moku-deck` | A reply bar and a side pane in Claude Code: one-press answers, the route of the open change, parked ideas, the test log. |
 | `moku-maintainer` | Re-vendors the spec and syncs framework knowledge. It is for the plugin's own repository. |
 
 ## A new pack

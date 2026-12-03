@@ -108,7 +108,7 @@ app.time.rate().fps;
 
 :::gotchas
 - **A node never reads `time`.** Game logic takes `now` from its node context, and `Date.now()` is refused by the [lint rules](/docs/game/guides/lint/).
-- **`120` needs a WebView that delivers 120 Hz.** Android does today. WKWebView on iOS and macOS is capped at 60 by WebKit.
+- **`120` needs a WebView that delivers 120 Hz.** Android does. WKWebView on iOS and macOS is capped at 60 by WebKit.
 - **A callback registered during a frame runs from the next frame on.**
 - **`pause()` belongs to `lifecycle`.** A game pushes a pause reason instead of pausing the clock.
 :::

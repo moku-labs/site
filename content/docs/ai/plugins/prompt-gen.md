@@ -19,7 +19,7 @@ through this facade. Tool calling adds multi-turn fields to the request (`messag
 `toolChoice`, `cacheSystem`) and one library function, `runToolLoop`. See the
 [Tool loop](/docs/ai/guides/tool-loop/) guide.
 
-Providers that serve this task today:
+Providers that serve this task:
 
 | Provider | Plugin | `messages`, `tools`, `toolChoice` | `cacheSystem` | `cacheTtl` |
 |---|---|---|---|---|

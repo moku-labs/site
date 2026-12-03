@@ -20,7 +20,7 @@ A sprite takes two build items. An `image` item makes the raw picture. A `sprite
 by `$ref` and cuts it. Changing the sprite options re-cuts the stored image and never generates
 it again.
 
-Providers that serve this task today:
+Providers that serve this task:
 
 | Provider | Plugin |
 |---|---|

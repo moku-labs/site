@@ -15,7 +15,7 @@ The plugin talks to no AI service. Provider plugins register a handler with `reg
 task `"image"`. The facade resolves the handler by name and calls it. The request is passed
 through unchanged.
 
-Providers that serve this task today:
+Providers that serve this task:
 
 | Provider | Plugin |
 |---|---|

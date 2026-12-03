@@ -144,7 +144,7 @@ export default {
 `"any"`) say how the game frame is fitted: a game with its own `renderer.aspect` repeats it here.
 
 With a placement a native build shows the same picture before the page exists, on Android 11 and later;
-not yet on iOS. In the first scene frame the page calls `globalThis.__mokuLaunch.ready()`, and the shell
+not on iOS. In the first scene frame the page calls `globalThis.__mokuLaunch.ready()`, and the shell
 drops its picture.
 
 ## The page
