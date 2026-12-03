@@ -110,6 +110,6 @@ A folder at the root of `moku-labs/demos` whose `package.json` has `"moku": { "d
 - **A local path fails the run.** A tracked file with `/Users/`, `/home/…` or `?? "../` is refused. Pin a version, a preview URL or a packed `.tgz`.
 - **`game` replaces a pin in `dependencies`, `editor` one in `devDependencies`.** A demo that does not declare the package keeps what it has.
 - **`issue_comment` has no head branch.** The comment workflow passes `paired_ref` itself.
-- **The preview may come late.** `discover` waits up to ten minutes until every pkg.pr.new URL answers, and an install gets three tries.
+- **The preview may come late.** `discover` waits up to ten minutes until every pkg.pr.new URL answers, and an install gets three tries. So does the browser install of the `editor` job.
 - **The preview must be on.** With `preview: false` in `ci`, the URL the demos install does not exist.
 :::

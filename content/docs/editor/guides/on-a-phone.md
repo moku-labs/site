@@ -49,6 +49,7 @@ and the game's `.dev` modules. The agent starts after the game, behind the inlin
 | Commands the page runs | every one | every one | `read` and `cosmetic` | none: no agent |
 
 - **`--editor host:port`** is where the bridge dials. The default `127.0.0.1:47600` is what `adb reverse` maps to the computer. An address picked on the overlay's Link tab is remembered on the phone and wins over the build's, until a build with another address is installed: that build dials its own first.
+- **The link key.** A debug build made with an explicit `--editor` carries a key, new on every build, that this computer keeps for 14 days in `~/.moku/link-keys`. A phone with the build links to this computer over the LAN without the four-digit code. The key itself is never sent. `rm -r ~/.moku/link-keys` revokes every key for new links; a phone already linked stays linked until device mode stops.
 - **`__MOKU_GAME_EDITOR__ = "off"`** is a store-signed test build with no editor link. The overlay and the commands keep working.
 - **A native debug build** is a second Android app, `<appId>.debug`, installed beside the store app.
 - **A refused command** is greyed on the overlay. A run answers -32009 `read_only`. `game.capture` is a `read` command, so screenshots work on every debug build.

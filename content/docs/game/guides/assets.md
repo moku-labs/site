@@ -117,6 +117,10 @@ export const loading = defineNode({
 });
 ```
 
+While a node rests on a list, every bundle of the list stays loaded until a `ready` that names it answers
+`true`. A list that does not fit the texture budget goes over it, with a warning, and is trimmed once the
+hold ends.
+
 `load(bundle)` is the plain form: it resolves when the bundle is loaded, or `undefined` without
 `assets`.
 

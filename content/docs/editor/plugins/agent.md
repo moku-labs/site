@@ -87,7 +87,7 @@ tabs Frames, Game, Record and Link. It sets `globalThis.__MOKU_GAME_OVERLAY__` f
 
 Opt-in. The websocket from the game page to the hub: hello, requests, throttled values, a backoff
 reconnect, and the checkpoint across Bun's reload. It runs each hub `run` with who sent it. On a
-phone it is the device link: it dials the hub's device listener, pairs by a code and ships the
+phone it is the device link: it dials the hub's device listener, pairs by a code or its build's link key, and ships the
 recorder's log.
 
 | Kind | Names |
